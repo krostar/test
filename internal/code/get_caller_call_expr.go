@@ -9,22 +9,34 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// GetCallerCallExpr retrieves the *ast.CallExpr at a specific location in the caller's source code.
+// Caller identifies the location of a call expression in a caller's source code.
+//
+// File and Line locate the source line. FuncName is optional: when set, it disambiguates
+// multiple calls sharing the same line by selecting the call to the named function (e.g.
+// "Assert") rather than the first outermost call found. This matters when the target call
+// is nested inside a function literal on the same line, such as t.Run("x", func() { Assert(...) }).
+// Leave FuncName empty to accept the first call on the line.
+type Caller struct {
+	File     string
+	Line     int
+	FuncName string
+}
+
+// GetCallerCallExpr retrieves the *ast.CallExpr at the location described by caller.
 //
 // `pkgs` is a map of package paths to *packages.Package, representing the parsed ASTs.
-// `callerFile` is the filename of the caller's source file.
-// `callerLine` is the line number in the caller's source file where the call expression is located.
+// `caller` locates the call expression (see Caller).
 //
 // It returns the *ast.CallExpr, the *ast.File containing the expression, the *packages.Package
 // to which the file belongs, and an error if any occurred during the process.
 // Returns nil values if the package, file or expression is not found.
-func GetCallerCallExpr(pkgs map[string]*packages.Package, callerFile string, callerLine int) (*ast.CallExpr, *ast.File, *packages.Package, error) {
-	pkg, file := findCallerPackageAndASTFile(pkgs, callerFile)
+func GetCallerCallExpr(pkgs map[string]*packages.Package, caller Caller) (*ast.CallExpr, *ast.File, *packages.Package, error) {
+	pkg, file := findCallerPackageAndASTFile(pkgs, caller.File)
 	if pkg == nil || file == nil {
-		return nil, nil, nil, fmt.Errorf("unable to find ast file and package for %s", callerFile)
+		return nil, nil, nil, fmt.Errorf("unable to find ast file and package for %s", caller.File)
 	}
 
-	expr, err := getASTCallExprAtLine(pkg.Fset, file, callerLine)
+	expr, err := getASTCallExprAtLine(pkg.Fset, file, caller.Line, caller.FuncName)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("unable to get call expression: %v", err)
 	}
@@ -51,9 +63,23 @@ func findCallerPackageAndASTFile(pkgs map[string]*packages.Package, callerFile s
 // `fset` is the *token.FileSet used for position information.
 // `file` is the *ast.File to search within.
 // `line` is the target line number.
+// `funcName` is the function name to match. When non-empty, the traversal continues past
+// non-matching CallExprs to find the one calling the named function. This handles the case
+// where the target call is nested inside a function literal on the same line.
 //
 // Returns the *ast.CallExpr if found on the specified line, an error otherwise.
-func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int) (*ast.CallExpr, error) {
+func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcName string) (*ast.CallExpr, error) {
+	callExprFuncName := func(call *ast.CallExpr) string {
+		switch fun := call.Fun.(type) {
+		case *ast.Ident:
+			return fun.Name
+		case *ast.SelectorExpr:
+			return fun.Sel.Name
+		default:
+			return ""
+		}
+	}
+
 	var callExpr *ast.CallExpr
 
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -66,8 +92,10 @@ func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int) (*ast.C
 		}
 
 		if call, ok := node.(*ast.CallExpr); ok {
-			callExpr = call
-			return false
+			if funcName == "" || callExprFuncName(call) == funcName {
+				callExpr = call
+				return false
+			}
 		}
 
 		return true

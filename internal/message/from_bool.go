@@ -12,6 +12,7 @@ import (
 	"go/types"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 
@@ -27,17 +28,17 @@ import (
 // It returns a formatted message string and an error if one occurred during the process.
 // The message string will be tailored based on the expression used in the assertion.
 func FromBool(callerStackIndex int, result bool) (string, error) {
-	_, callerFile, callerLine, ok := runtime.Caller(callerStackIndex + 1)
+	caller, ok := resolveCaller(callerStackIndex)
 	if !ok {
 		return "", errors.New("no caller information available")
 	}
 
-	pkgPathToPkg, err := code.GetPackageAST(filepath.Clean(filepath.Dir(callerFile)))
+	pkgPathToPkg, err := code.GetPackageAST(filepath.Clean(filepath.Dir(caller.File)))
 	if err != nil {
 		return "", fmt.Errorf("unable to get package AST: %v", err)
 	}
 
-	expr, _, pkg, err := code.GetCallerCallExpr(pkgPathToPkg, callerFile, callerLine)
+	expr, _, pkg, err := code.GetCallerCallExpr(pkgPathToPkg, caller)
 	if err != nil {
 		return "", fmt.Errorf("unable to get call expr from caller: %v", err)
 	}
@@ -58,6 +59,49 @@ func FromBool(callerStackIndex int, result bool) (string, error) {
 	}
 
 	return msg, nil
+}
+
+// resolveCaller resolves, in a single stack walk, both the source location of the assertion
+// call site and the name of the assertion function being invoked.
+//
+// stackIndex identifies the assertion function's frame (e.g. Assert/Require) using the same
+// convention as runtime.Caller seen from FromBool. The frame immediately above it is the user
+// code that wrote the call, that is where the call expression lives (File/Line); while the
+// assertion frame itself provides FuncName. Reading both from one CallersFrames iterator keeps
+// them anchored to a single skip value, instead of two indices that must be kept in lockstep.
+func resolveCaller(stackIndex int) (code.Caller, bool) {
+	// +2 converts FromBool's runtime.Caller convention to runtime.Callers as seen from here:
+	// +1 for runtime.Callers vs runtime.Caller skip semantics, +1 for this frame.
+	var pcs [16]uintptr
+
+	n := runtime.Callers(stackIndex+2, pcs[:])
+	if n == 0 {
+		return code.Caller{}, false
+	}
+
+	frames := runtime.CallersFrames(pcs[:n])
+
+	frame, more := frames.Next() // the assertion function (e.g. Assert)
+	if !more {
+		return code.Caller{}, false
+	}
+
+	callFrame, _ := frames.Next() // the code that called the assertion
+
+	// shortFuncName reduces a fully-qualified runtime function name to its final identifier,
+	// e.g. "github.com/krostar/test.Assert" -> "Assert".
+	shortFuncName := func(name string) string {
+		if idx := strings.LastIndex(name, "."); idx != -1 {
+			return name[idx+1:]
+		}
+		return name
+	}
+
+	return code.Caller{
+		File:     callFrame.File,
+		Line:     callFrame.Line,
+		FuncName: shortFuncName(frame.Function),
+	}, true
 }
 
 // customizeASTExprRepr generates a representation of an AST expression,
@@ -213,6 +257,12 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 		default:
 			return "", fmt.Errorf("unexpected ident obj of type %T", obj)
 		}
+
+	case *ast.FuncLit:
+		// A bare function literal (not a call) can appear as the arg when getASTCallExprAtLine
+		// picks the wrong outer CallExpr (e.g. when Assert is nested inside a func literal on
+		// the same source line). Return a graceful fallback rather than an error.
+		return fmt.Sprintf("func literal is %t", result), nil
 
 	case *ast.ParenExpr:
 		return customizeASTExprRepr(pkg, result, expr.X)

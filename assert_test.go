@@ -43,6 +43,19 @@ func Test_Assert(t *testing.T) {
 		spiedT.ExpectTestToFail(t)
 		spiedT.ExpectLogsToContain(t, "Error:", "[hello from Test_Assert/assertion_false]")
 	})
+
+	t.Run("assertion nested in a func literal on the same line", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+
+		// The assertion shares its source line with an enclosing, immediately-invoked function
+		// literal. The message must describe the asserted expression, which requires resolving
+		// the "Assert" call rather than the outer call sharing the line.
+		a, b := 1, 2
+		func() { Assert(spiedT, a == b) }()
+
+		spiedT.ExpectTestToFail(t)
+		spiedT.ExpectLogsToContain(t, "Error:", "a is not equal to b")
+	})
 }
 
 func Test_Require(t *testing.T) {

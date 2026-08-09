@@ -61,6 +61,35 @@ func Test_FromBool(t *testing.T) {
 	}
 }
 
+func Test_resolveCaller(t *testing.T) {
+	t.Run("resolves the function name and its call site in a single walk", func(t *testing.T) {
+		var want code.Caller
+		// this frame is the assertion frame resolveCaller reports the func name from
+		if pc, _, _, o := runtime.Caller(0); o {
+			name := runtime.FuncForPC(pc).Name()
+			want.FuncName = name[strings.LastIndex(name, ".")+1:]
+		}
+
+		// the frame above is the call site resolveCaller reports the location from
+		_, want.File, want.Line, _ = runtime.Caller(1)
+
+		got, ok := resolveCaller(0)
+		if !ok {
+			t.Error("expected ok")
+		}
+
+		if got != want {
+			t.Errorf("expected caller %+v, got %+v", want, got)
+		}
+	})
+
+	t.Run("reports failure when the stack index is out of range", func(t *testing.T) {
+		if _, ok := resolveCaller(1 << 20); ok {
+			t.Error("unexpected ok")
+		}
+	})
+}
+
 func Test_customizeASTExprRepr(t *testing.T) {
 	anError := errors.New("bim")
 	errBoom := errors.New("boom")
@@ -542,6 +571,25 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				expectedMessage: "anError cannot be defined as *github.com/krostar/test/internal/message.boomErr",
 			},
 		},
+		"FuncLit": {
+			// A bare function literal reaches customizeASTExprRepr only as a defensive fallback
+			// (a func literal is not a valid boolean assertion argument); ensure it degrades
+			// gracefully instead of erroring.
+			"true": {
+				getResult: func(t *testing.T) (string, error) {
+					pkg, expr := getTestingExpr(t, func() bool { return true })
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "func literal is true",
+			},
+			"false": {
+				getResult: func(t *testing.T) (string, error) {
+					pkg, expr := getTestingExpr(t, func() bool { return true })
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "func literal is false",
+			},
+		},
 		"Ident": {
 			"literal_true": {
 				getResult: func(t *testing.T) (string, error) {
@@ -985,7 +1033,7 @@ func rawGetTestingExpr[T any](t *testing.T, stack int, funcName string, _ T) (*p
 		t.Fatalf("unable to get package AST: %v", err)
 	}
 
-	_, file, pkg, err := code.GetCallerCallExpr(pkgPathToPkg, callerFile, callerLine)
+	_, file, pkg, err := code.GetCallerCallExpr(pkgPathToPkg, code.Caller{File: callerFile, Line: callerLine})
 	if err != nil {
 		t.Fatalf("unable to get call expr from caller: %v", err)
 	}
