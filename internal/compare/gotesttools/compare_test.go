@@ -259,7 +259,7 @@ func Test_Comparison(t *testing.T) {
 			counter = 0
 
 			// krostar/test approach
-			ctx, cancel := context.WithTimeout(test.Context(t), time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 			defer cancel()
 
 			check.Eventually(ctx, t, func(context.Context) error {

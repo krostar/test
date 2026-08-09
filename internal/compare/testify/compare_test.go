@@ -626,7 +626,7 @@ func Test_Comparison(t *testing.T) {
 			}
 
 			{
-				ctx, cancel := context.WithTimeout(test.Context(t), time.Second)
+				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 				defer cancel()
 
 				counter := 0

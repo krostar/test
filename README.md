@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/krostar/test.svg)](https://pkg.go.dev/github.com/krostar/test)
 [![Go Report Card](https://goreportcard.com/badge/github.com/krostar/test)](https://goreportcard.com/report/github.com/krostar/test)
-![Go Version](https://img.shields.io/badge/Go-1.24+-00ADD8.svg)
+![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)
 
 A lightweight, dependency-minimal testing library for Go that provides detailed assertion messages through source code analysis.
 Designed to make your tests as clear, readable, and maintainable as the code being tested.
@@ -103,7 +103,7 @@ func TestChecks(t *testing.T) {
     test.Assert(check.Compare(t, got, want))
 
     // Wait for async condition
-    test.Assert(check.Eventually(test.Context(t), t, func(ctx context.Context) error {
+    test.Assert(check.Eventually(t.Context(), t, func(ctx context.Context) error {
         // Check some condition that may take time to become true
         return nil
     }, time.Millisecond*100))
