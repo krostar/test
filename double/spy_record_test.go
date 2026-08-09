@@ -88,6 +88,61 @@ func TestSpyTestingTRecord_seemsEqualTo(t *testing.T) {
 			},
 			want: false,
 		},
+		"same input types but different values": {
+			a: SpyTestingTRecord{
+				Method: "TestMethod",
+				Inputs: []any{"input1", 42},
+			},
+			b: SpyTestingTRecord{
+				Method: "TestMethod",
+				Inputs: []any{"input1", 43},
+			},
+			want: false,
+		},
+		"nested slice values differ": {
+			a: SpyTestingTRecord{
+				Method: "Logf",
+				Inputs: []any{"format", []any{"world", 42}},
+			},
+			b: SpyTestingTRecord{
+				Method: "Logf",
+				Inputs: []any{"format", []any{"world", 43}},
+			},
+			want: false,
+		},
+		"ignore skips its param but others are still compared": {
+			a: SpyTestingTRecord{
+				Method: "TestMethod",
+				Inputs: []any{"input1", SpyTestingTRecordIgnoreParam},
+			},
+			b: SpyTestingTRecord{
+				Method: "TestMethod",
+				Inputs: []any{"different", 42},
+			},
+			want: false,
+		},
+		"nil arguments on both sides do not panic": {
+			a: SpyTestingTRecord{
+				Method: "Log",
+				Inputs: []any{nil},
+			},
+			b: SpyTestingTRecord{
+				Method: "Log",
+				Inputs: []any{nil},
+			},
+			want: true,
+		},
+		"nil against non-nil argument": {
+			a: SpyTestingTRecord{
+				Method: "Log",
+				Inputs: []any{nil},
+			},
+			b: SpyTestingTRecord{
+				Method: "Log",
+				Inputs: []any{"not nil"},
+			},
+			want: false,
+		},
 		"with ignore parameter in inputs": {
 			a: SpyTestingTRecord{
 				Method:  "TestMethod",

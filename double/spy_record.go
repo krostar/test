@@ -43,17 +43,41 @@ func (a SpyTestingTRecord) seemsEqualTo(b SpyTestingTRecord) bool {
 	ignore := reflect.TypeFor[spyTestingTRecordIgnoreParam]()
 
 	assertParams := func(x, y []any) bool {
-		lenX, lenY := len(x), len(y)
-		if lenX != lenY {
+		if len(x) != len(y) {
 			return false
 		}
 
-		for i := range lenX {
-			switch ia, ib := reflect.ValueOf(x[i]), reflect.ValueOf(y[i]); {
-			case ia.Type() == ignore || ib.Type() == ignore:
-			case ia.Type() != ib.Type():
+		for i := range x {
+			ia, ib := reflect.ValueOf(x[i]), reflect.ValueOf(y[i])
+
+			// either side explicitly marked as ignored: skip this parameter
+			if (ia.IsValid() && ia.Type() == ignore) || (ib.IsValid() && ib.Type() == ignore) {
+				continue
+			}
+
+			// untyped nil arguments yield an invalid reflect.Value, on which Type/Kind panic
+			// two nils match; a nil against a non-nil does not.
+			if !ia.IsValid() || !ib.IsValid() {
+				if ia.IsValid() != ib.IsValid() {
+					return false
+				}
+
+				continue
+			}
+
+			if ia.Type() != ib.Type() {
 				return false
-			case ia.Kind() == reflect.Func && ia.IsNil() != ib.IsNil():
+			}
+
+			if ia.Kind() == reflect.Func {
+				if ia.IsNil() != ib.IsNil() {
+					return false
+				}
+
+				continue
+			}
+
+			if !reflect.DeepEqual(x[i], y[i]) {
 				return false
 			}
 		}
