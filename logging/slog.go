@@ -11,9 +11,14 @@ import (
 )
 
 // NewSlogHandler creates a new slog.Handler that forwards logs to a testing instance.
-// By default, it uses slog.LevelInfo as the minimum log level.
-func NewSlogHandler(t test.TestingT) slog.Handler {
-	return &slogHandler{t: t}
+// By default, records below slog.LevelInfo are dropped; use SlogWithLevel to change
+// the minimum level.
+func NewSlogHandler(t test.TestingT, opts ...SlogOption) slog.Handler {
+	var o slogOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return &slogHandler{t: t, level: o.level}
 }
 
 // slogHandler is a slog.Handler implementation that forwards all log
@@ -26,12 +31,19 @@ type slogHandler struct {
 	m sync.Mutex
 	t test.TestingT
 
+	level  slog.Leveler
 	attrs  []slog.Attr
 	groups []string
 }
 
-// Enabled checks if the provided log level meets or exceeds the handler's configured minimum level.
-func (*slogHandler) Enabled(context.Context, slog.Level) bool { return true }
+// Enabled reports whether the provided level meets or exceeds the handler's configured minimum level.
+func (h *slogHandler) Enabled(_ context.Context, level slog.Level) bool {
+	if h.level == nil {
+		return true
+	}
+
+	return level >= h.level.Level()
+}
 
 // Handle formats the log record and its attributes, then forwarding it to the test log.
 //
@@ -44,11 +56,11 @@ func (h *slogHandler) Handle(_ context.Context, record slog.Record) error {
 
 	attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, "level"), "."), record.Level.String()))
 	for _, attr := range h.attrs {
-		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.Any()))
+		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.String()))
 	}
 
 	record.Attrs(func(attr slog.Attr) bool {
-		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.Any()))
+		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.String()))
 		return true
 	})
 
@@ -64,6 +76,7 @@ func (h *slogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 
 	return &slogHandler{
 		t:      h.t,
+		level:  h.level,
 		attrs:  append(h.attrs, attrs...),
 		groups: h.groups,
 	}
@@ -75,7 +88,9 @@ func (h *slogHandler) WithGroup(name string) slog.Handler {
 	defer h.m.Unlock()
 
 	return &slogHandler{
-		t:      h.t,
+		t: h.t,
+
+		level:  h.level,
 		attrs:  h.attrs,
 		groups: append(h.groups, name),
 	}
