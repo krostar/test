@@ -216,7 +216,9 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 				return "", fmt.Errorf("unable to get func.Sel selector from %T: %v", err, expr)
 			}
 		default:
-			return "", fmt.Errorf("unhandled function type %T", fun)
+			// callable resolved dynamically (e.g. funcs[0](), get()()): there is no
+			// static selector to match a known helper, so leave p/t empty and fall
+			// through to the generic "function ... returned %t" representation below.
 		}
 
 		switch {
@@ -270,11 +272,14 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 	case *ast.SelectorExpr:
 		return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
 
+	case *ast.IndexExpr:
+		return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
+
 	case *ast.UnaryExpr:
 		switch op := expr.Op; op {
 		case token.NOT:
 			switch expr.X.(type) {
-			case *ast.CallExpr, *ast.Ident, *ast.ParenExpr, *ast.UnaryExpr:
+			case *ast.CallExpr, *ast.Ident, *ast.ParenExpr, *ast.UnaryExpr, *ast.SelectorExpr, *ast.IndexExpr:
 				return customizeASTExprRepr(pkg, !result, expr.X)
 			default:
 				return "", fmt.Errorf("unhandled unary expr operator %T", expr.X)

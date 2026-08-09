@@ -104,7 +104,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"AND_true": {
 				getResult: func(t *testing.T) (string, error) {
 					i, j := true, true
-					pkg, expr := getTestingExpr[bool](t, i && j)
+					pkg, expr := getTestingExpr(t, i && j)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "var i is true, and var j is true",
@@ -112,7 +112,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"AND_false": {
 				getResult: func(t *testing.T) (string, error) {
 					i, j := true, false
-					pkg, expr := getTestingExpr[bool](t, i && j)
+					pkg, expr := getTestingExpr(t, i && j)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "var i is false, or var j is false",
@@ -120,7 +120,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"OR_true": {
 				getResult: func(t *testing.T) (string, error) {
 					i, j := true, false
-					pkg, expr := getTestingExpr[bool](t, i || j)
+					pkg, expr := getTestingExpr(t, i || j)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "var i is true, or var j is true",
@@ -128,7 +128,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"OR_false": {
 				getResult: func(t *testing.T) (string, error) {
 					i, j := false, false
-					pkg, expr := getTestingExpr[bool](t, i || j)
+					pkg, expr := getTestingExpr(t, i || j)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "var i is false, and var j is false",
@@ -138,7 +138,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-generic_true": {
 				getResult: func(t *testing.T) (string, error) {
 					a, b := "str", "str"
-					pkg, expr := getTestingExpr[bool](t, a == b)
+					pkg, expr := getTestingExpr(t, a == b)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "a is equal to b",
@@ -146,7 +146,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-generic_false": {
 				getResult: func(t *testing.T) (string, error) {
 					a, b := "str", "not str"
-					pkg, expr := getTestingExpr[bool](t, a == b)
+					pkg, expr := getTestingExpr(t, a == b)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "a is not equal to b",
@@ -154,7 +154,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-generic_true": {
 				getResult: func(t *testing.T) (string, error) {
 					a, b := "str", "not str"
-					pkg, expr := getTestingExpr[bool](t, a != b)
+					pkg, expr := getTestingExpr(t, a != b)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "a is not equal to b",
@@ -162,7 +162,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-generic_false": {
 				getResult: func(t *testing.T) (string, error) {
 					a, b := "str", "str"
-					pkg, expr := getTestingExpr[bool](t, a != b)
+					pkg, expr := getTestingExpr(t, a != b)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "a is equal to b",
@@ -170,7 +170,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-bool-func-compared-to-bool_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() bool { return true }
-					pkg, expr := getTestingExpr[bool](t, f() == false)
+					pkg, expr := getTestingExpr(t, f() == false)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned false",
@@ -178,7 +178,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-bool-func-compared-to-bool_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() bool { return true }
-					pkg, expr := getTestingExpr[bool](t, f() != true)
+					pkg, expr := getTestingExpr(t, f() != true)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned false",
@@ -186,7 +186,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-bool-func-compared-to-bool_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() bool { return true }
-					pkg, expr := getTestingExpr[bool](t, f() == true)
+					pkg, expr := getTestingExpr(t, f() == true)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned true",
@@ -194,7 +194,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-bool-func-compared-to-bool_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() bool { return true }
-					pkg, expr := getTestingExpr[bool](t, f() != false)
+					pkg, expr := getTestingExpr(t, f() != false)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned true",
@@ -202,7 +202,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-error-func-compared-to-nil_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() error { return anError }
-					pkg, expr := getTestingExpr[bool](t, f() == nil)
+					pkg, expr := getTestingExpr(t, f() == nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned an error",
@@ -210,7 +210,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-error-func-compared-to-nil_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() error { return nil }
-					pkg, expr := getTestingExpr[bool](t, f() != nil)
+					pkg, expr := getTestingExpr(t, f() != nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned no error",
@@ -218,7 +218,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-error-func-compared-to-nil_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() error { return nil }
-					pkg, expr := getTestingExpr[bool](t, f() == nil)
+					pkg, expr := getTestingExpr(t, f() == nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned no error",
@@ -226,7 +226,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-error-func-compared-to-nil_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() error { return anError }
-					pkg, expr := getTestingExpr[bool](t, f() != nil)
+					pkg, expr := getTestingExpr(t, f() != nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned an error",
@@ -234,7 +234,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-nullable-func-compared-to-nil_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() []string { return []string{"a", "b"} }
-					pkg, expr := getTestingExpr[bool](t, f() == nil)
+					pkg, expr := getTestingExpr(t, f() == nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned not nil",
@@ -242,7 +242,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-nullable-func-compared-to-nil_false": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() []string { return nil }
-					pkg, expr := getTestingExpr[bool](t, f() != nil)
+					pkg, expr := getTestingExpr(t, f() != nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "f() returned nil",
@@ -250,7 +250,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-nullable-func-compared-to-nil_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() []string { return nil }
-					pkg, expr := getTestingExpr[bool](t, f() == nil)
+					pkg, expr := getTestingExpr(t, f() == nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned nil",
@@ -258,7 +258,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-nullable-func-compared-to-nil_true": {
 				getResult: func(t *testing.T) (string, error) {
 					f := func() []string { return []string{"a", "b"} }
-					pkg, expr := getTestingExpr[bool](t, f() != nil)
+					pkg, expr := getTestingExpr(t, f() != nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "f() returned not nil",
@@ -267,7 +267,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var a any
 
-					pkg, expr := getTestingExpr[bool](t, a == nil)
+					pkg, expr := getTestingExpr(t, a == nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "a is nil",
@@ -275,7 +275,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NEQ-not-func-compared-to-nil_true": {
 				getResult: func(t *testing.T) (string, error) {
 					a := new(bool)
-					pkg, expr := getTestingExpr[bool](t, a != nil)
+					pkg, expr := getTestingExpr(t, a != nil)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "a is not nil",
@@ -283,7 +283,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"EQ-not-func-compared-to-nil_false": {
 				getResult: func(t *testing.T) (string, error) {
 					a := new(bool)
-					pkg, expr := getTestingExpr[bool](t, a == nil)
+					pkg, expr := getTestingExpr(t, a == nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "a is not nil",
@@ -292,7 +292,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var a any
 
-					pkg, expr := getTestingExpr[bool](t, a != nil)
+					pkg, expr := getTestingExpr(t, a != nil)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "a is nil",
@@ -301,7 +301,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var b bool
 
-					pkg, expr := getTestingExpr[bool](t, b == false)
+					pkg, expr := getTestingExpr(t, b == false)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "b is false",
@@ -310,7 +310,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var b bool
 
-					pkg, expr := getTestingExpr[bool](t, b != true)
+					pkg, expr := getTestingExpr(t, b != true)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "b is not true",
@@ -319,7 +319,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var b bool
 
-					pkg, expr := getTestingExpr[bool](t, b == true)
+					pkg, expr := getTestingExpr(t, b == true)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "b is not true",
@@ -328,7 +328,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var b bool
 
-					pkg, expr := getTestingExpr[bool](t, b != false)
+					pkg, expr := getTestingExpr(t, b != false)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "b is false",
@@ -340,7 +340,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 						b2 bool
 					)
 
-					pkg, expr := getTestingExpr[bool](t, b1 == b2)
+					pkg, expr := getTestingExpr(t, b1 == b2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "b1 is equal to b2",
@@ -350,7 +350,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					var b1 bool
 
 					b2 := true
-					pkg, expr := getTestingExpr[bool](t, b1 != b2)
+					pkg, expr := getTestingExpr(t, b1 != b2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "b1 is not equal to b2",
@@ -358,7 +358,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"GTR_true": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 42, 3
-					pkg, expr := getTestingExpr[bool](t, n1 > n2)
+					pkg, expr := getTestingExpr(t, n1 > n2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "n1 is greater than n2",
@@ -366,7 +366,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"GTE_true": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 42, 3
-					pkg, expr := getTestingExpr[bool](t, n1 >= n2)
+					pkg, expr := getTestingExpr(t, n1 >= n2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "n1 is greater than or equal to n2",
@@ -374,7 +374,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"GTR_false": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 3, 42
-					pkg, expr := getTestingExpr[bool](t, n1 > n2)
+					pkg, expr := getTestingExpr(t, n1 > n2)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "n1 is less than or equal to n2",
@@ -382,7 +382,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"GTE_false": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 3, 42
-					pkg, expr := getTestingExpr[bool](t, n1 >= n2)
+					pkg, expr := getTestingExpr(t, n1 >= n2)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "n1 is less than n2",
@@ -390,7 +390,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"LSS_true": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 3, 42
-					pkg, expr := getTestingExpr[bool](t, n1 < n2)
+					pkg, expr := getTestingExpr(t, n1 < n2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "n1 is less than n2",
@@ -398,7 +398,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"LEQ_true": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 3, 42
-					pkg, expr := getTestingExpr[bool](t, n1 <= n2)
+					pkg, expr := getTestingExpr(t, n1 <= n2)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "n1 is less than or equal to n2",
@@ -406,7 +406,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"LSS_false": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 42, 3
-					pkg, expr := getTestingExpr[bool](t, n1 < n2)
+					pkg, expr := getTestingExpr(t, n1 < n2)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "n1 is greater than or equal to n2",
@@ -414,7 +414,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"LEQ_false": {
 				getResult: func(t *testing.T) (string, error) {
 					n1, n2 := 42, 3
-					pkg, expr := getTestingExpr[bool](t, n1 <= n2)
+					pkg, expr := getTestingExpr(t, n1 <= n2)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "n1 is greater than n2",
@@ -423,14 +423,14 @@ func Test_customizeASTExprRepr(t *testing.T) {
 		"CallExpr": {
 			"FuncLit_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, func() bool { return true }())
+					pkg, expr := getTestingExpr(t, func() bool { return true }())
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "func() bool { return true }() returned true",
 			},
 			"FuncLit_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, func() bool { return false }())
+					pkg, expr := getTestingExpr(t, func() bool { return false }())
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "func() bool { return false }() returned false",
@@ -438,112 +438,112 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"Ident_true": {
 				getResult: func(t *testing.T) (string, error) {
 					i := func() bool { return true }
-					pkg, expr := getTestingExpr[bool](t, i())
+					pkg, expr := getTestingExpr(t, i())
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "function i() returned true",
 			},
 			"Ident_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, errors.Is(anError, errBoom))
+					pkg, expr := getTestingExpr(t, errors.Is(anError, errBoom))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "errBoom is not in the error tree of anError",
 			},
 			"SelectorExpr_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, os.IsExist(nil))
+					pkg, expr := getTestingExpr(t, os.IsExist(nil))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "function os.IsExist(nil) returned true",
 			},
 			"SelectorExpr_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, os.IsExist(os.ErrExist))
+					pkg, expr := getTestingExpr(t, os.IsExist(os.ErrExist))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "function os.IsExist(os.ErrExist) returned false",
 			},
 			"strings.Contains_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, strings.Contains("foo", "bar"))
+					pkg, expr := getTestingExpr(t, strings.Contains("foo", "bar"))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: `"foo" contains "bar"`,
 			},
 			"strings.Contains_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, strings.Contains("foo", "bar"))
+					pkg, expr := getTestingExpr(t, strings.Contains("foo", "bar"))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: `"foo" does not contain "bar"`,
 			},
 			"slices.Contains_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, slices.Contains([]string{"foo", "bar"}, "bar"))
+					pkg, expr := getTestingExpr(t, slices.Contains([]string{"foo", "bar"}, "bar"))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: `[]string{"foo", "bar"} contains "bar"`,
 			},
 			"slices.Contains_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, slices.Contains([]string{"foo"}, "bar"))
+					pkg, expr := getTestingExpr(t, slices.Contains([]string{"foo"}, "bar"))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: `[]string{"foo"} does not contain "bar"`,
 			},
 			"bytes.Equal_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, bytes.Equal([]byte("str"), []byte("str")))
+					pkg, expr := getTestingExpr(t, bytes.Equal([]byte("str"), []byte("str")))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: `[]byte("str") is equal to []byte("str")`,
 			},
 			"bytes.Equal_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, bytes.Equal([]byte("str"), []byte("abc")))
+					pkg, expr := getTestingExpr(t, bytes.Equal([]byte("str"), []byte("abc")))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: `[]byte("str") is not equal to []byte("abc")`,
 			},
 			"maps.Equal_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, maps.Equal(map[string]int{"a": 1}, map[string]int{"a": 1}))
+					pkg, expr := getTestingExpr(t, maps.Equal(map[string]int{"a": 1}, map[string]int{"a": 1}))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: `map[string]int{"a": 1} is equal to map[string]int{"a": 1}`,
 			},
 			"maps.Equal_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, maps.Equal(map[string]int{"a": 1}, map[string]int{"a": 2}))
+					pkg, expr := getTestingExpr(t, maps.Equal(map[string]int{"a": 1}, map[string]int{"a": 2}))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: `map[string]int{"a": 1} is not equal to map[string]int{"a": 2}`,
 			},
 			"reflect.DeepEqual_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, reflect.DeepEqual(map[string]int{"a": 1}, map[string]int{"a": 1}))
+					pkg, expr := getTestingExpr(t, reflect.DeepEqual(map[string]int{"a": 1}, map[string]int{"a": 1}))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: `map[string]int{"a": 1} is equal to map[string]int{"a": 1}`,
 			},
 			"reflect.DeepEqual_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, reflect.DeepEqual(map[string]int{"a": 1}, map[string]int{"a": 2}))
+					pkg, expr := getTestingExpr(t, reflect.DeepEqual(map[string]int{"a": 1}, map[string]int{"a": 2}))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: `map[string]int{"a": 1} is not equal to map[string]int{"a": 2}`,
 			},
 			"errors.Is_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, errors.Is(anError, errBoom))
+					pkg, expr := getTestingExpr(t, errors.Is(anError, errBoom))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "anError's error tree contains errBoom",
 			},
 			"errors.Is_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, errors.Is(anError, errBoom))
+					pkg, expr := getTestingExpr(t, errors.Is(anError, errBoom))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "errBoom is not in the error tree of anError",
@@ -554,7 +554,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 
 					var bErr boomErr
 
-					pkg, expr := getTestingExpr[bool](t, errors.As(anError, &bErr))
+					pkg, expr := getTestingExpr(t, errors.As(anError, &bErr))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "anError can be defined as *github.com/krostar/test/internal/message.boomErr",
@@ -565,7 +565,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 
 					var bErr boomErr
 
-					pkg, expr := getTestingExpr[bool](t, errors.As(anError, &bErr))
+					pkg, expr := getTestingExpr(t, errors.As(anError, &bErr))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "anError cannot be defined as *github.com/krostar/test/internal/message.boomErr",
@@ -593,14 +593,14 @@ func Test_customizeASTExprRepr(t *testing.T) {
 		"Ident": {
 			"literal_true": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, true)
+					pkg, expr := getTestingExpr(t, true)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "literal true",
 			},
 			"literal_false": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, false)
+					pkg, expr := getTestingExpr(t, false)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "literal false",
@@ -609,7 +609,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var i bool
 
-					pkg, expr := getTestingExpr[bool](t, i)
+					pkg, expr := getTestingExpr(t, i)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "var i is true",
@@ -618,7 +618,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					var i bool
 
-					pkg, expr := getTestingExpr[bool](t, i)
+					pkg, expr := getTestingExpr(t, i)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "var i is false",
@@ -627,7 +627,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					const i = false
 
-					pkg, expr := getTestingExpr[bool](t, i)
+					pkg, expr := getTestingExpr(t, i)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "const i is true",
@@ -636,7 +636,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				getResult: func(t *testing.T) (string, error) {
 					const i = false
 
-					pkg, expr := getTestingExpr[bool](t, i)
+					pkg, expr := getTestingExpr(t, i)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "const i is false",
@@ -654,7 +654,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"gt": {
 				getResult: func(t *testing.T) (string, error) {
 					i := 21
-					pkg, expr := getTestingExpr[bool](t, (i > 42))
+					pkg, expr := getTestingExpr(t, (i > 42))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "i is less than or equal to 42",
@@ -668,7 +668,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					}{
 						value: true,
 					}
-					pkg, expr := getTestingExpr[bool](t, foo.value)
+					pkg, expr := getTestingExpr(t, foo.value)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "foo.value is true",
@@ -677,7 +677,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 		"UnaryExpr": {
 			"NOT-CallExpr": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, !errors.Is(anError, errBoom))
+					pkg, expr := getTestingExpr(t, !errors.Is(anError, errBoom))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "anError's error tree contains errBoom",
@@ -685,14 +685,14 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NOT-Ident": {
 				getResult: func(t *testing.T) (string, error) {
 					i := true
-					pkg, expr := getTestingExpr[bool](t, !i)
+					pkg, expr := getTestingExpr(t, !i)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
 				expectedMessage: "var i is true",
 			},
 			"NOT-ParentExpr": {
 				getResult: func(t *testing.T) (string, error) {
-					pkg, expr := getTestingExpr[bool](t, !(21 > 42))
+					pkg, expr := getTestingExpr(t, !(21 > 42))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "21 is less than or equal to 42",
@@ -700,7 +700,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 			"NOT-UnaryExpr": {
 				getResult: func(t *testing.T) (string, error) {
 					i := true
-					pkg, expr := getTestingExpr[bool](t, !!i)
+					pkg, expr := getTestingExpr(t, !!i)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "var i is true",
@@ -710,10 +710,55 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					b := make(chan bool, 1)
 					b <- true
 
-					pkg, expr := getTestingExpr[bool](t, <-b)
+					pkg, expr := getTestingExpr(t, <-b)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
 				expectedMessage: "var b is true",
+			},
+		},
+		"IndexExpr": {
+			"index-expr_true": {
+				getResult: func(t *testing.T) (string, error) {
+					m := map[string]bool{"key": true}
+					k := "key"
+					pkg, expr := getTestingExpr(t, m[k])
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "m[k] is true",
+			},
+			"index-expr_false": {
+				getResult: func(t *testing.T) (string, error) {
+					s := []bool{false}
+					pkg, expr := getTestingExpr(t, s[0])
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "s[0] is false",
+			},
+			"index-expr-in-and": {
+				getResult: func(t *testing.T) (string, error) {
+					m := map[string]bool{"k": true}
+					k := "k"
+					pkg, expr := getTestingExpr(t, m[k] && true)
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "m[k] is true, and literal true",
+			},
+			"not-index-expr": {
+				getResult: func(t *testing.T) (string, error) {
+					m := map[string]bool{"k": true}
+					k := "k"
+					pkg, expr := getTestingExpr(t, !m[k])
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "m[k] is true",
+			},
+			"dynamically-resolved-call": {
+				getResult: func(t *testing.T) (string, error) {
+					fs := []func() bool{func() bool { return true }}
+					pkg, expr := getTestingExpr(t, fs[0]())
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "function fs[0]() returned true",
 			},
 		},
 	} {
