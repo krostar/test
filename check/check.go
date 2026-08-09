@@ -28,7 +28,7 @@ func Compare[T any](t test.TestingT, got, want T, gocmpOpts ...gocmp.Option) (te
 //
 // This is typically used for asynchronous tests that may take time to reach the desired state.
 //
-//	Example: test.Assert(check.Eventually(ctx, test.Context(t), func(ctx context.Context) error {
+//	Example: test.Assert(check.Eventually(t.Context(), t, func(ctx context.Context) error {
 //		// ...
 //	}, time.Millisecond*100))
 func Eventually(ctx context.Context, t test.TestingT, check func(context.Context) error, timeBetweenRetries time.Duration) (test.TestingT, bool, string) {
@@ -84,7 +84,11 @@ func Not(t test.TestingT, result bool, msgAndArgs ...any) (test.TestingT, bool, 
 	var msg string
 	if len(msgAndArgs) > 0 {
 		if str, ok := msgAndArgs[0].(string); ok {
-			msg = fmt.Sprintf(str+"; and the result was inverted", msgAndArgs[1:]...)
+			if len(msgAndArgs) > 1 {
+				str = fmt.Sprintf(str, msgAndArgs[1:]...)
+			}
+
+			msg = str + "; and the result was inverted"
 		} else {
 			msg = "NOT " + fmt.Sprint(msgAndArgs...)
 		}
@@ -129,7 +133,7 @@ func Panics(t test.TestingT, f func(), assertReason func(reason any) error) (tt 
 }
 
 // ZeroValue checks if a value is equal to the zero value of its type.
-// This is usually used like test.Assert(check.ZeroValue(t, 0, nil)).
+// This is usually used like test.Assert(check.ZeroValue(t, 0)).
 func ZeroValue[T comparable](t test.TestingT, v T) (test.TestingT, bool, string) {
 	var zero T
 	if v != zero {
