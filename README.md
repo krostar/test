@@ -2,7 +2,7 @@
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/krostar/test.svg)](https://pkg.go.dev/github.com/krostar/test)
 [![Go Report Card](https://goreportcard.com/badge/github.com/krostar/test)](https://goreportcard.com/report/github.com/krostar/test)
-![Go Version](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)
+![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8.svg)
 
 A lightweight, dependency-minimal testing library for Go that provides detailed assertion messages through source code analysis.
 Designed to make your tests as clear, readable, and maintainable as the code being tested.
