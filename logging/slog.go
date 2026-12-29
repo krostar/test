@@ -2,17 +2,23 @@ package logging
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
-	"sync"
 
 	"github.com/krostar/test"
 )
 
 // NewSlogHandler creates a new slog.Handler that forwards logs to a testing instance.
-// By default, records below slog.LevelInfo are dropped; use SlogWithLevel to change
-// the minimum level.
+// By default every record is forwarded, whatever its level; use SlogWithLevel to set
+// a minimum level.
+//
+// Each record is logged on a single line, formatted as:
+//
+//	level=LEVEL attr=value group.attr=value group.subgroup.attr=value message
+//
+// Attributes are qualified by the groups they belong to (whether they come from WithGroup
+// or from group attributes). The time of the record is not displayed.
 func NewSlogHandler(t test.TestingT, opts ...SlogOption) slog.Handler {
 	var o slogOptions
 	for _, opt := range opts {
@@ -26,17 +32,20 @@ func NewSlogHandler(t test.TestingT, opts ...SlogOption) slog.Handler {
 // by the code under test directly in the test output.
 //
 // The handler supports level filtering, attribute collection, and group nesting.
-// Log messages will be formatted as "group.subgroup.level=LEVEL group.subgroup.attr=value message".
+//
+// A handler is never modified once created (WithAttrs and WithGroup return new handlers
+// that do not share any mutable state with their parent), hence it is safe for concurrent
+// use as long as the underlying TestingT is.
 type slogHandler struct {
-	m sync.Mutex
 	t test.TestingT
 
 	level  slog.Leveler
-	attrs  []slog.Attr
-	groups []string
+	attrs  []string // attributes provided through WithAttrs, already formatted as key=value
+	groups []string // groups opened through WithGroup, qualifying any attribute added from now on
 }
 
 // Enabled reports whether the provided level meets or exceeds the handler's configured minimum level.
+// Without configured level, every level is enabled.
 func (h *slogHandler) Enabled(_ context.Context, level slog.Level) bool {
 	if h.level == nil {
 		return true
@@ -45,24 +54,17 @@ func (h *slogHandler) Enabled(_ context.Context, level slog.Level) bool {
 	return level >= h.level.Level()
 }
 
-// Handle formats the log record and its attributes, then forwarding it to the test log.
+// Handle formats the log record and its attributes, then forwards it to the test log.
 //
 //nolint:gocritic // record is huge to be passed by copy, but its slog's decision
 func (h *slogHandler) Handle(_ context.Context, record slog.Record) error {
-	h.m.Lock()
-	defer h.m.Unlock()
+	attrs := make([]string, 0, 1+len(h.attrs)+record.NumAttrs())
+	attrs = append(attrs, "level="+record.Level.String())
+	attrs = append(attrs, h.attrs...)
 
-	var attrs []string
-
-	attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, "level"), "."), record.Level.String()))
-	for _, attr := range h.attrs {
-		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.String()))
+	for attr := range record.Attrs {
+		attrs = h.appendAttr(attrs, nil, attr)
 	}
-
-	record.Attrs(func(attr slog.Attr) bool {
-		attrs = append(attrs, fmt.Sprintf("%s=%s", strings.Join(append(h.groups, attr.Key), "."), attr.Value.String()))
-		return true
-	})
 
 	h.t.Logf("%s %s", strings.Join(attrs, " "), record.Message)
 
@@ -70,28 +72,54 @@ func (h *slogHandler) Handle(_ context.Context, record slog.Record) error {
 }
 
 // WithAttrs creates a new handler with the combined attributes from this handler and the provided attributes.
+// Provided attributes are qualified by the groups opened so far.
 func (h *slogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	h.m.Lock()
-	defer h.m.Unlock()
-
-	return &slogHandler{
-		t:      h.t,
-		level:  h.level,
-		attrs:  append(h.attrs, attrs...),
-		groups: h.groups,
+	if len(attrs) == 0 {
+		return h
 	}
+
+	// clone to never write in a backing array that could be shared with another handler
+	formatted := slices.Clone(h.attrs)
+	for _, attr := range attrs {
+		formatted = h.appendAttr(formatted, nil, attr)
+	}
+
+	return &slogHandler{t: h.t, level: h.level, attrs: formatted, groups: h.groups}
 }
 
 // WithGroup creates a new handler with the provided group name appended to the existing group path.
+// Only attributes added afterward are qualified by the group.
 func (h *slogHandler) WithGroup(name string) slog.Handler {
-	h.m.Lock()
-	defer h.m.Unlock()
-
-	return &slogHandler{
-		t: h.t,
-
-		level:  h.level,
-		attrs:  h.attrs,
-		groups: append(h.groups, name),
+	if name == "" {
+		return h
 	}
+
+	// a new slice is allocated to never write in a backing array that could be shared with another handler
+	return &slogHandler{t: h.t, level: h.level, attrs: h.attrs, groups: slices.Concat(h.groups, []string{name})}
+}
+
+// appendAttr appends the key=value representation of the provided attribute to dst.
+// Keys are qualified by the groups opened on the handler, then by `subgroups`: group
+// attributes are flattened, each of their attributes being qualified by the group key.
+// As required from slog handlers, values are resolved, and empty attributes and groups are ignored.
+func (h *slogHandler) appendAttr(dst, subgroups []string, attr slog.Attr) []string {
+	attr.Value = attr.Value.Resolve()
+
+	if attr.Equal(slog.Attr{}) {
+		return dst
+	}
+
+	if attr.Value.Kind() == slog.KindGroup {
+		if attr.Key != "" { // groups without key are inlined
+			subgroups = slices.Concat(subgroups, []string{attr.Key})
+		}
+
+		for _, groupAttr := range attr.Value.Group() {
+			dst = h.appendAttr(dst, subgroups, groupAttr)
+		}
+
+		return dst
+	}
+
+	return append(dst, strings.Join(slices.Concat(h.groups, subgroups, []string{attr.Key}), ".")+"="+attr.Value.String())
 }

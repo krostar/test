@@ -35,14 +35,14 @@ func Test_NewSlogHandler(t *testing.T) {
 			level:    slog.LevelError,
 			groups:   []string{"group1"},
 			message:  "with group",
-			expected: "group1.level=ERROR with group",
+			expected: "level=ERROR with group",
 		},
 		"message with groups and attributes": {
 			level:    slog.LevelInfo,
 			groups:   []string{"group1", "group2"},
 			attrs:    []slog.Attr{slog.String("key", "value")},
 			message:  "complex message",
-			expected: "group1.group2.level=INFO group1.group2.key=value complex message",
+			expected: "level=INFO group1.group2.key=value complex message",
 		},
 		"message with record attributes": {
 			level:       slog.LevelDebug,
@@ -127,3 +127,102 @@ func Test_NewSlogHandler(t *testing.T) {
 		})
 	}
 }
+
+func Test_slogHandler_Handle(t *testing.T) {
+	t.Run("group attributes are flattened", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+		handler := NewSlogHandler(spiedT)
+
+		slog.New(handler).Info("msg", slog.Group("g", slog.Int("a", 1), slog.Group("sub", slog.Int("b", 2))), slog.Group("", slog.Int("inlined", 3)))
+		spiedT.ExpectLogsToContain(t, "level=INFO g.a=1 g.sub.b=2 inlined=3 msg")
+	})
+
+	t.Run("empty attributes and groups are ignored", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+		handler := NewSlogHandler(spiedT)
+
+		slog.New(handler).Info("msg", slog.Attr{}, slog.Group("empty"))
+		spiedT.ExpectLogsToContain(t, "level=INFO msg")
+	})
+
+	t.Run("values are resolved", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+		handler := NewSlogHandler(spiedT)
+
+		slog.New(handler).Info("msg", "secret", resolvedValue("resolved"))
+		spiedT.ExpectLogsToContain(t, "level=INFO secret=resolved msg")
+	})
+}
+
+func Test_slogHandler_WithAttrs(t *testing.T) {
+	t.Run("no attributes returns the same handler", func(t *testing.T) {
+		handler := NewSlogHandler(double.NewFake())
+
+		if handler.WithAttrs(nil) != handler {
+			t.Error("expected no attributes to return the same handler")
+		}
+	})
+
+	t.Run("handlers do not share state", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+
+		// enough attributes for append to have spare capacity, which siblings must not share
+		parent := NewSlogHandler(spiedT).WithAttrs([]slog.Attr{slog.Int("x", 1)})
+		parent = parent.WithAttrs([]slog.Attr{slog.Int("y", 2)}).WithAttrs([]slog.Attr{slog.Int("z", 3)})
+
+		first := parent.WithAttrs([]slog.Attr{slog.Int("k", 1)})
+		second := parent.WithAttrs([]slog.Attr{slog.Int("k", 2)})
+
+		slog.New(first).Info("from first")
+		slog.New(second).Info("from second")
+		slog.New(parent).Info("from parent")
+
+		spiedT.ExpectLogsToContain(t,
+			"level=INFO x=1 y=2 z=3 k=1 from first",
+			"level=INFO x=1 y=2 z=3 k=2 from second",
+			"level=INFO x=1 y=2 z=3 from parent",
+		)
+	})
+}
+
+func Test_slogHandler_WithGroup(t *testing.T) {
+	t.Run("empty name returns the same handler", func(t *testing.T) {
+		handler := NewSlogHandler(double.NewFake())
+
+		if handler.WithGroup("") != handler {
+			t.Error("expected an empty group name to return the same handler")
+		}
+	})
+
+	t.Run("only attributes added afterward are qualified", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+		handler := NewSlogHandler(spiedT)
+
+		slog.New(handler.WithAttrs([]slog.Attr{slog.Int("before", 1)}).WithGroup("g")).Info("msg", "after", 2)
+		spiedT.ExpectLogsToContain(t, "level=INFO before=1 g.after=2 msg")
+	})
+
+	t.Run("handlers do not share state", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+
+		// enough groups for append to have spare capacity, which siblings must not share
+		parent := NewSlogHandler(spiedT).WithGroup("a").WithGroup("b").WithGroup("c")
+
+		first := parent.WithGroup("first")
+		second := parent.WithGroup("second")
+
+		slog.New(first).Info("from first", "v", 1)
+		slog.New(second).Info("from second", "v", 2)
+		slog.New(parent).Info("from parent", "v", 0)
+
+		spiedT.ExpectLogsToContain(t,
+			"level=INFO a.b.c.first.v=1 from first",
+			"level=INFO a.b.c.second.v=2 from second",
+			"level=INFO a.b.c.v=0 from parent",
+		)
+	})
+}
+
+type resolvedValue string
+
+func (v resolvedValue) LogValue() slog.Value { return slog.StringValue(string(v)) }
