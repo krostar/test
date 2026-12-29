@@ -168,8 +168,8 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 				return x + " returned nil", nil
 			case xIsFunc && yIsNil && !resultIsEqual:
 				return x + " returned not nil", nil
-			case xIsFunc && yIsBool:
-				return fmt.Sprintf("%s returned %t", x, result), nil
+			case xIsFunc && yIsBool && yBoolValue != nil:
+				return fmt.Sprintf("%s returned %t", x, *yBoolValue == resultIsEqual), nil
 			case !xIsFunc && yIsNil && resultIsEqual:
 				return x + " is nil", nil
 			case !xIsFunc && yIsNil && !resultIsEqual:

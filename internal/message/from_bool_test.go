@@ -173,7 +173,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					pkg, expr := getTestingExpr(t, f() == false)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
-				expectedMessage: "f() returned false",
+				expectedMessage: "f() returned true",
 			},
 			"NEQ-bool-func-compared-to-bool_false": {
 				getResult: func(t *testing.T) (string, error) {
@@ -181,7 +181,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					pkg, expr := getTestingExpr(t, f() != true)
 					return customizeASTExprRepr(pkg, false, expr)
 				},
-				expectedMessage: "f() returned false",
+				expectedMessage: "f() returned true",
 			},
 			"EQ-bool-func-compared-to-bool_true": {
 				getResult: func(t *testing.T) (string, error) {
