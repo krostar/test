@@ -1,6 +1,7 @@
 package double
 
 import (
+	"slices"
 	"strings"
 
 	gocmp "github.com/google/go-cmp/cmp"
@@ -9,15 +10,16 @@ import (
 // ExpectRecords verifies that the spy contains the expected method call records.
 //
 // Two matching modes are supported:
-//   - Strict mode (strict=true): The actual records must exactly match the expected records
+//   - Strict mode (strict=true): the actual records must exactly match the expected records,
 //     in the same order.
-//   - Non-strict mode (strict=false): The expected records can appear in any order within the
-//     actual records, and additional unexpected records are allowed.
+//   - Non-strict mode (strict=false): every expected record must be found in the actual
+//     records, but the order doesn't matter and extra actual records are ignored.
 //
-// In non-strict mode, all expected records must still exist in the actual records, but:
-//   - The order doesn't matter (records can be matched in any order)
-//   - Extra records in the spy beyond what's expected are ignored
-//   - All expected records must be present in the actual records
+// In both modes an actual record matches at most one expected record: expecting the same
+// record twice requires the call to be made twice.
+//
+// Records are compared by method name, inputs and outputs. Functions cannot be compared, so
+// they only match on being nil or not. Use SpyTestingTRecordIgnoreParam to ignore a value.
 //
 // The method fails the test if the verification doesn't pass.
 func (spy *Spy) ExpectRecords(t TestingT, strict bool, expected ...SpyTestingTRecord) {
@@ -30,24 +32,17 @@ func (spy *Spy) ExpectRecords(t TestingT, strict bool, expected ...SpyTestingTRe
 
 	if strict {
 		if diff := gocmp.Diff(spy.records, expected, gocmpOpts...); diff != "" {
-			t.Logf("Expected provided records to match\n%s", diff)
+			t.Logf("Expected provided records to match (-actual +expected)\n%s", diff)
 			t.Fail()
 		}
 		return
 	}
 
-	foundExpected := make(map[int]bool, len(expected))
-	for idx := range expected {
-		foundExpected[idx] = false
-	}
+	foundExpected := make([]bool, len(expected))
 
 	for _, actual := range spy.records {
 		for i, exp := range expected {
-			if foundExpected[i] {
-				continue
-			}
-
-			if gocmp.Equal(actual, exp, gocmpOpts...) {
+			if !foundExpected[i] && actual.seemsEqualTo(exp) {
 				foundExpected[i] = true
 				break
 			}
@@ -55,9 +50,9 @@ func (spy *Spy) ExpectRecords(t TestingT, strict bool, expected ...SpyTestingTRe
 	}
 
 	var missingExpectedRecords []SpyTestingTRecord
-	for k, v := range foundExpected {
-		if !v {
-			missingExpectedRecords = append(missingExpectedRecords, expected[k])
+	for i, exp := range expected {
+		if !foundExpected[i] {
+			missingExpectedRecords = append(missingExpectedRecords, exp)
 		}
 	}
 
@@ -83,7 +78,7 @@ func (spy *Spy) ExpectNoLogs(t TestingT) {
 }
 
 // ExpectLogsToContain verifies that all the provided strings are contained within the spy's logs.
-// Fails the test if any of the strings are not found in the concatenated logs.
+// Fails the test if any of the strings are not found in the logs, joined with new lines.
 // This is useful for verifying that specific messages were logged during the test.
 func (spy *Spy) ExpectLogsToContain(t TestingT, expect string, more ...string) {
 	spy.m.RLock()
@@ -93,7 +88,7 @@ func (spy *Spy) ExpectLogsToContain(t TestingT, expect string, more ...string) {
 
 	log := strings.Join(spy.logs, "\n")
 
-	for _, str := range append([]string{expect}, more...) {
+	for _, str := range slices.Concat([]string{expect}, more) {
 		if !strings.Contains(log, str) {
 			t.Logf("Expected log to contain message:\nexpected: %s\nlog: %s", str, log)
 			t.Fail()

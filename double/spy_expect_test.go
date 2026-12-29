@@ -92,6 +92,16 @@ func Test_SpyTestingT_ExpectRecords(t *testing.T) {
 			spiedT.ExpectTestToFail(t)
 			spiedT.ExpectLogsToContain(t, "Missing expected records")
 		})
+
+		t.Run("an actual record matches only one expected record", func(t *testing.T) {
+			testedT := NewSpy(NewFake())
+			testedT.Fail()
+
+			spiedT := NewSpy(NewFake())
+			testedT.ExpectRecords(spiedT, false, SpyTestingTRecord{Method: "Fail"}, SpyTestingTRecord{Method: "Fail"})
+			spiedT.ExpectTestToFail(t)
+			spiedT.ExpectLogsToContain(t, "Missing expected records")
+		})
 	})
 }
 
