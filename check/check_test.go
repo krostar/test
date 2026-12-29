@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	gocmp "github.com/google/go-cmp/cmp"
@@ -54,48 +55,73 @@ func Test_Compare(t *testing.T) {
 
 func Test_Eventually(t *testing.T) {
 	t.Run("success after retries", func(t *testing.T) {
-		retries := 0
+		synctest.Test(t, func(t *testing.T) {
+			attempts, startedAt := 0, time.Now()
 
-		ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
-		defer cancel()
+			ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+			defer cancel()
 
-		tt, result, msg := Eventually(ctx, t, func(context.Context) error {
-			defer func() { retries++ }()
+			tt, result, msg := Eventually(ctx, t, func(context.Context) error {
+				attempts++
 
-			if retries < 2 {
-				return fmt.Errorf("boom %d", retries)
+				if attempts < 3 {
+					return fmt.Errorf("boom %d", attempts)
+				}
+
+				return nil
+			}, time.Millisecond*100)
+
+			assertCheck(t, tt, result, true, msg, "check passed in 200ms after 3 attempt(s)")
+
+			if attempts != 3 {
+				t.Errorf("expected 3 attempts, got %d", attempts)
 			}
 
-			return nil
-		}, time.Millisecond*10)
-
-		assertCheck(t, tt, result, true, msg, "check passed")
-
-		if retries < 2 {
-			t.Errorf("expected at least 2 retries, got %d", retries)
-		}
+			if elapsed := time.Since(startedAt); elapsed != 200*time.Millisecond {
+				t.Errorf("expected to wait 100ms between each attempt, waited %s in total", elapsed)
+			}
+		})
 	})
 
 	t.Run("timeout", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
-		defer cancel()
+		synctest.Test(t, func(t *testing.T) {
+			attempts := 0
 
-		tt, result, msg := Eventually(ctx, t, func(context.Context) error {
-			return errors.New("always fails")
-		}, time.Millisecond*10)
+			ctx, cancel := context.WithTimeout(t.Context(), 250*time.Millisecond)
+			defer cancel()
 
-		assertCheck(t, tt, result, false, msg, "context is expired", "always fails")
+			tt, result, msg := Eventually(ctx, t, func(context.Context) error {
+				attempts++
+				return fmt.Errorf("failure %d", attempts)
+			}, time.Millisecond*100)
+
+			assertCheck(t, tt, result, false, msg, "check did not pass in 250ms after 3 attempt(s)", "context is expired", "failure 2\nfailure 3")
+
+			if strings.Contains(msg, "failure 1") {
+				t.Errorf("expected only the last two errors to be reported, got %q", msg)
+			}
+		})
 	})
 
 	t.Run("immediate success", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
-		defer cancel()
+		synctest.Test(t, func(t *testing.T) {
+			tt, result, msg := Eventually(t.Context(), t, func(context.Context) error {
+				return nil
+			}, time.Millisecond*100)
 
-		tt, result, msg := Eventually(ctx, t, func(context.Context) error {
-			return nil
-		}, time.Millisecond*10)
+			assertCheck(t, tt, result, true, msg, "check passed in 0s after 1 attempt(s)")
+		})
+	})
 
-		assertCheck(t, tt, result, true, msg, "check passed", "0 retries")
+	t.Run("context already expired", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		tt, result, msg := Eventually(ctx, t, func(context.Context) error { return nil }, time.Hour)
+		assertCheck(t, tt, result, true, msg, "check passed")
+
+		tt, result, msg = Eventually(ctx, t, func(ctx context.Context) error { return ctx.Err() }, time.Hour)
+		assertCheck(t, tt, result, false, msg, "after 1 attempt(s)", "context is expired, last errors: context canceled")
 	})
 }
 
