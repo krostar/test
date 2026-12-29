@@ -118,6 +118,12 @@ func Test_logResult(t *testing.T) {
 		spiedT.ExpectLogsToContain(t, "Error:", "failure reason")
 	})
 
+	t.Run("expression that can't be analyzed is still reported", func(t *testing.T) {
+		spiedT := double.NewSpy(double.NewFake())
+		logResult(spiedT, false, 100, "failure reason")
+		spiedT.ExpectLogsToContain(t, "krostar/test internal failure", "Error: assertion failed [failure reason]")
+	})
+
 	t.Run("empty message is skipped", func(t *testing.T) {
 		spiedT := double.NewSpy(double.NewFake())
 		logResult(spiedT, false, 0, "", "%s", "hello")
