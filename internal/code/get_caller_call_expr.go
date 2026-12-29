@@ -16,6 +16,9 @@ import (
 // "Assert") rather than the first outermost call found. This matters when the target call
 // is nested inside a function literal on the same line, such as t.Run("x", func() { Assert(...) }).
 // Leave FuncName empty to accept the first call on the line.
+//
+// Runtime frames carry no column, so two calls to the same function on one line cannot be
+// told apart: the first one is always selected.
 type Caller struct {
 	File     string
 	Line     int
@@ -63,9 +66,11 @@ func findCallerPackageAndASTFile(pkgs map[string]*packages.Package, callerFile s
 // `fset` is the *token.FileSet used for position information.
 // `file` is the *ast.File to search within.
 // `line` is the target line number.
-// `funcName` is the function name to match. When non-empty, the traversal continues past
-// non-matching CallExprs to find the one calling the named function. This handles the case
-// where the target call is nested inside a function literal on the same line.
+// `funcName` is the function name to match. When non-empty, the call to the named function
+// is preferred over the other calls starting on the same line. This handles the case where the
+// target call is nested inside a function literal on the same line.
+// When no call matches the name (the function is called through an alias, for example
+// `assert := test.Assert`), the first call of the line is returned instead.
 //
 // Returns the *ast.CallExpr if found on the specified line, an error otherwise.
 func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcName string) (*ast.CallExpr, error) {
@@ -80,30 +85,26 @@ func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcNam
 		}
 	}
 
-	var callExpr *ast.CallExpr
+	var first *ast.CallExpr
 
-	ast.Inspect(file, func(node ast.Node) bool {
-		if node == nil || callExpr != nil {
-			return false
+	for node := range ast.Preorder(file) {
+		call, ok := node.(*ast.CallExpr)
+		if !ok || fset.Position(call.Pos()).Line != line {
+			continue
 		}
 
-		if fset.Position(node.Pos()).Line != line {
-			return true
+		if funcName == "" || callExprFuncName(call) == funcName {
+			return call, nil
 		}
 
-		if call, ok := node.(*ast.CallExpr); ok {
-			if funcName == "" || callExprFuncName(call) == funcName {
-				callExpr = call
-				return false
-			}
+		if first == nil {
+			first = call
 		}
-
-		return true
-	})
-
-	if callExpr == nil {
-		return nil, errors.New("ast inspection did not return a node")
 	}
 
-	return callExpr, nil
+	if first == nil {
+		return nil, errors.New("no call expression starts on that line")
+	}
+
+	return first, nil
 }
