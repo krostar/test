@@ -713,7 +713,36 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					pkg, expr := getTestingExpr(t, <-b)
 					return customizeASTExprRepr(pkg, true, expr)
 				},
-				expectedMessage: "var b is true",
+				expectedMessage: "<-b is true",
+			},
+		},
+		"StarExpr": {
+			"true": {
+				getResult: func(t *testing.T) (string, error) {
+					b := new(true)
+					pkg, expr := getTestingExpr(t, *b)
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "*b is true",
+			},
+			"negated": {
+				getResult: func(t *testing.T) (string, error) {
+					b := new(true)
+					pkg, expr := getTestingExpr(t, !*b)
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "*b is true",
+			},
+		},
+		"TypeAssertExpr": {
+			"false": {
+				getResult: func(t *testing.T) (string, error) {
+					var v any = false
+
+					pkg, expr := getTestingExpr(t, v.(bool))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "v.(bool) is false",
 			},
 		},
 		"Conversion": {

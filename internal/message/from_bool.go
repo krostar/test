@@ -213,12 +213,12 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 		case *ast.Ident:
 			var err error
 			if p, t, err = getIdentSelector(pkg, fun); err != nil {
-				return "", fmt.Errorf("unable to get func ident selector from %T: %v", err, expr)
+				return "", fmt.Errorf("unable to get func ident selector from %T: %v", expr, err)
 			}
 		case *ast.SelectorExpr:
 			var err error
 			if p, t, err = getIdentSelector(pkg, fun.Sel); err != nil {
-				return "", fmt.Errorf("unable to get func.Sel selector from %T: %v", err, expr)
+				return "", fmt.Errorf("unable to get func.Sel selector from %T: %v", expr, err)
 			}
 		default:
 			// callable resolved dynamically (e.g. funcs[0](), get()()): there is no
@@ -274,25 +274,17 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 	case *ast.ParenExpr:
 		return customizeASTExprRepr(pkg, result, expr.X)
 
-	case *ast.SelectorExpr:
-		return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
-
-	case *ast.IndexExpr:
+	case *ast.SelectorExpr, *ast.IndexExpr, *ast.StarExpr, *ast.TypeAssertExpr:
 		return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
 
 	case *ast.UnaryExpr:
-		switch op := expr.Op; op {
+		switch expr.Op {
 		case token.NOT:
-			switch expr.X.(type) {
-			case *ast.CallExpr, *ast.Ident, *ast.ParenExpr, *ast.UnaryExpr, *ast.SelectorExpr, *ast.IndexExpr:
-				return customizeASTExprRepr(pkg, !result, expr.X)
-			default:
-				return "", fmt.Errorf("unhandled unary expr operator %T", expr.X)
-			}
+			return customizeASTExprRepr(pkg, !result, expr.X)
 		case token.ARROW:
-			return customizeASTExprRepr(pkg, result, expr.X)
+			return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
 		default:
-			return "", fmt.Errorf("unhandled unary operator %T", expr.Op)
+			return "", fmt.Errorf("unhandled unary operator %v", expr.Op)
 		}
 
 	default:
@@ -398,8 +390,7 @@ func getExprBoolValue(pkg *packages.Package, expr ast.Expr) *bool {
 
 	if tv, ok := pkg.TypesInfo.Types[expr]; ok && tv.IsValue() {
 		if tv.Value != nil && tv.Value.Kind() == constant.Bool {
-			value := constant.BoolVal(tv.Value)
-			return &value
+			return new(constant.BoolVal(tv.Value))
 		}
 	}
 
