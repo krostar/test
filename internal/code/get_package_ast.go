@@ -21,8 +21,8 @@ var (
 )
 
 // InitPackageASTCache initializes the package AST cache.
-// It is usually called from a TestMain function.
-// It parses and caches the AST for the package located at pkgDir.
+// It parses and caches the AST for the package located at pkgDir, which allows to pay the
+// parsing cost upfront (from a TestMain function for example) instead of on first use.
 // It panics if the package cannot be parsed.
 func InitPackageASTCache(pkgDir string) {
 	if _, err := GetPackageAST(pkgDir); err != nil {
@@ -35,7 +35,7 @@ func InitPackageASTCache(pkgDir string) {
 // The function uses a global cache to avoid reparsing the same package multiple times.
 // If the package is not already cached it attempts to parse the package, caches it and
 // returns the result.
-// It returns an error if the package cannot be parsed.
+// It returns an error if the package cannot be parsed; failures are not cached.
 func GetPackageAST(pkgDir string) (map[string]*packages.Package, error) {
 	_astLock.Lock()
 	defer _astLock.Unlock()
@@ -51,10 +51,6 @@ func GetPackageAST(pkgDir string) (map[string]*packages.Package, error) {
 
 	if _astPkgPathToPkg == nil {
 		_astPkgPathToPkg = make(map[string]map[string]*packages.Package)
-	}
-
-	if _astPkgPathToPkg[pkgDir] == nil {
-		_astPkgPathToPkg[pkgDir] = make(map[string]*packages.Package)
 	}
 
 	_astPkgPathToPkg[pkgDir] = pkgPathToPkg

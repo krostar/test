@@ -45,6 +45,13 @@ func ParsePackageAST(ctx context.Context, pkgDir string) (map[string]*packages.P
 	pkgPathToPkg := make(map[string]*packages.Package)
 
 	packages.Visit(pkgs, func(pkg *packages.Package) bool {
+		// as tests are loaded, a package and its test variant (the same package, compiled
+		// with its _test.go files) share the same path: keep the one with the most files,
+		// as it is the only one able to resolve calls made from test files.
+		if known, exists := pkgPathToPkg[pkg.PkgPath]; exists && len(known.Syntax) >= len(pkg.Syntax) {
+			return true
+		}
+
 		pkgPathToPkg[pkg.PkgPath] = pkg
 
 		if pkgPathWithoutVendor, havePrefix := strings.CutPrefix(pkg.PkgPath, "vendor/"); havePrefix {

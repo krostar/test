@@ -26,6 +26,10 @@ func Test_ParsePackageAST(t *testing.T) {
 			t.Fatalf("package name mismatch: expected %q, found %q", "ok", pkg.Name)
 		}
 
+		if len(pkg.Syntax) != 2 {
+			t.Fatalf("expected the package to contain its test file, found %d file(s)", len(pkg.Syntax))
+		}
+
 		if pkg.TypesInfo == nil {
 			t.Fatal("TypesInfo should not be nil")
 		}
