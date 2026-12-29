@@ -201,6 +201,11 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 		}
 
 	case *ast.CallExpr:
+		// a type conversion such as bool(v) is syntactically a call, but nothing is "returned"
+		if tv, ok := pkg.TypesInfo.Types[expr.Fun]; ok && tv.IsType() {
+			return fmt.Sprintf("%s is %t", genericASTExprToString(pkg, expr), result), nil
+		}
+
 		var p, t string
 		switch fun := expr.Fun.(type) {
 		case *ast.FuncLit:
@@ -377,6 +382,10 @@ func getIdentSelector(pkg *packages.Package, expr *ast.Ident) (string, string, e
 	obj := pkg.TypesInfo.ObjectOf(expr)
 	if obj == nil {
 		return "", "", errors.New("ident object is nil")
+	}
+
+	if obj.Pkg() == nil {
+		return "", obj.Name(), nil
 	}
 
 	return obj.Pkg().Path(), obj.Name(), nil

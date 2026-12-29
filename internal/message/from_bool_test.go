@@ -716,6 +716,18 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				expectedMessage: "var b is true",
 			},
 		},
+		"Conversion": {
+			"predeclared type": {
+				getResult: func(t *testing.T) (string, error) {
+					type myBool bool
+
+					v := myBool(false)
+					pkg, expr := getTestingExpr(t, bool(v))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "bool(v) is false",
+			},
+		},
 		"IndexExpr": {
 			"index-expr_true": {
 				getResult: func(t *testing.T) (string, error) {
@@ -1022,6 +1034,18 @@ func Test_getIdentSelector(t *testing.T) {
 			t.Errorf("unexpected error: %v", err)
 		case p != "context" || i != "Canceled":
 			t.Errorf("expected selector to be %s, got %s.%s", "context.Canceled", p, i)
+		}
+	})
+
+	t.Run("universe object", func(t *testing.T) {
+		pkg, expr := getTestingExpr(t, len("foo"))
+
+		p, i, err := getIdentSelector(pkg, expr.(*ast.CallExpr).Fun.(*ast.Ident))
+		switch {
+		case err != nil:
+			t.Errorf("unexpected error: %v", err)
+		case p != "" || i != "len":
+			t.Errorf("expected selector to be len, got %s.%s", p, i)
 		}
 	})
 
