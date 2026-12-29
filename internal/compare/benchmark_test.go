@@ -217,7 +217,7 @@ func Benchmark_SimpleEquality_Failure(b *testing.B) {
 // testifyAdapter adapts double.TestingT to work with testify's assert.TestingT interface
 type testifyAdapter struct{ double.TestingT }
 
-func (t *testifyAdapter) Errorf(format string, args ...interface{}) {
+func (t *testifyAdapter) Errorf(format string, args ...any) {
 	t.TestingT.Logf(format, args...)
 	t.TestingT.Fail()
 }
@@ -225,4 +225,4 @@ func (t *testifyAdapter) Errorf(format string, args ...interface{}) {
 // gotestAdapter adapts double.TestingT to work with gotest.tools' assert.TestingT interface
 type gotestAdapter struct{ double.TestingT }
 
-func (t *gotestAdapter) Log(args ...interface{}) { t.TestingT.Logf("%v", args) }
+func (t *gotestAdapter) Log(args ...any) { t.TestingT.Logf("%v", args) }

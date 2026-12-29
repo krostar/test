@@ -82,28 +82,64 @@ test.Assert(t, strings.Contains(response, "success"))
 // Error: response does not contain "success"
 ```
 
+Additional context can be provided after the condition, either as plain values or as a format string followed by its arguments:
+
+```go
+test.Assert(t, user.Age >= 18, "user %s should be an adult", user.Name)
+// Error: user.Age is less than 18 [user John should be an adult]
+```
+
+### How it works, and what it implies
+
+Messages are built by parsing the source code of the test package, the first time a message is needed
+(which by default means on the first failing assertion, passing assertions cost nothing).
+
+- The sources of the tests must be available where the tests run, which is the case with `go test`.
+  Test binaries built with `-trimpath`, or executed without their sources, cannot be analyzed.
+- Write one assertion per line: runtime information does not allow to tell apart
+  multiple assertions written on the same line, so the first one would always be described.
+- Parsing the package takes some time (a fraction of a second, once per package), only for tests that fail.
+
+When an expression cannot be analyzed, the assertion still behaves properly but its message is less detailed
+(`Error: assertion failed`, along with the reason why the analysis failed and any custom message).
+
+### Success messages
+
+Assertions are silent when they pass. To also get a message for passing assertions (to review what a test really
+checks, for example), either set `test.SuccessMessageEnabled` to `true`, or provide the `-check.display-success-messages`
+flag to the test binary:
+
+```sh
+go test -v . -check.display-success-messages
+=== RUN   Test_Something
+    test_test.go:13: Success: got is equal to want
+```
+
 ### Built-in checks
 
 The `check` package provides several built-in checks for common testing scenarios:
 
 ```go
 import (
+    "context"
     "testing"
     "time"
-    "context"
 
     "github.com/krostar/test"
     "github.com/krostar/test/check"
 )
 
 func TestChecks(t *testing.T) {
-    // Deep comparison
+    // Deep comparison, using go-cmp (its options can be provided as additional parameters)
     got := map[string]int{"a": 1, "b": 2}
     want := map[string]int{"b": 2, "a": 1}
     test.Assert(check.Compare(t, got, want))
 
-    // Wait for async condition
-    test.Assert(check.Eventually(t.Context(), t, func(ctx context.Context) error {
+    // Wait for async condition: retried every 100ms, until it passes or the context expires
+    ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+    defer cancel()
+
+    test.Assert(check.Eventually(ctx, t, func(ctx context.Context) error {
         // Check some condition that may take time to become true
         return nil
     }, time.Millisecond*100))
@@ -121,6 +157,7 @@ func TestChecks(t *testing.T) {
 
 ### Custom Checks
 
+A check is any function returning a testing type, a result, and a message describing that result.
 You can easily create custom checks to extend functionality:
 
 ```go
@@ -172,6 +209,55 @@ func TestWithSpy(t *testing.T) {
     spyT.ExpectTestToPass(t)
 }
 ```
+
+`double.NewFake()` is a testing type that does nothing (failing it has no effect, and does not stop the goroutine),
+while `double.NewSpy(...)` records everything that happens to the testing type it wraps.
+`Logf` is recorded with two inputs: its format, and all its arguments grouped in a `[]any`;
+which is why a single `double.SpyTestingTRecordIgnoreParam` ignores all the arguments in the example above.
+
+## Logging
+
+The `logging` package redirects what the code under test logs to the log of the test,
+where it is only displayed for failing tests (or with `-v`), next to the test that produced it:
+
+```go
+import (
+    "log"
+    "log/slog"
+    "testing"
+
+    "github.com/krostar/test/logging"
+)
+
+func TestWithLogs(t *testing.T) {
+    // log/slog: every level is forwarded by default
+    logger := slog.New(logging.NewSlogHandler(t))
+    logger.Info("user created", "id", 42)
+    // level=INFO id=42 user created
+
+    // only forward warnings and above
+    logger = slog.New(logging.NewSlogHandler(t, logging.SlogWithLevel(slog.LevelWarn)))
+
+    // anything that writes to an io.Writer
+    stdLogger := log.New(logging.NewWriter(t), "", 0)
+    stdLogger.Println("hello")
+}
+```
+
+## Development
+
+The development environment (go, linters, formatters, ...) is provided through [nix](https://nixos.org):
+`nix develop` (or [direnv](https://direnv.net)) sets up the shell, in which `just` lists the available recipes,
+and `just ci` runs everything the continuous integration runs.
+
+Without nix, a recent version of go is enough to run the tests:
+
+```sh
+go test -race ./...
+```
+
+`internal/compare` is a separate go module that compares this library with others (API, messages, benchmarks):
+it has its own dependencies, so that they are not imposed on the users of the library.
 
 ## Comparison with Other Testing Libraries
 
