@@ -9,7 +9,7 @@ import (
 )
 
 // TestingT is an interface for testing types, mirroring the standard library's *testing.T.
-type TestingT = internal.TestingT
+type TestingT internal.TestingT
 
 // Spy implements the TestingT interface and records all method calls for later verification.
 // It's useful for testing assertions and other test utilities by wrapping another TestingT
