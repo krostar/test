@@ -757,6 +757,40 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				expectedMessage: "bool(v) is false",
 			},
 		},
+		"KnownHelpers": {
+			"strings.HasPrefix_false": {
+				getResult: func(t *testing.T) (string, error) {
+					a, b := "hello", "world"
+					pkg, expr := getTestingExpr(t, strings.HasPrefix(a, b))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "a does not start with b",
+			},
+			"bytes.HasSuffix_true": {
+				getResult: func(t *testing.T) (string, error) {
+					a, b := []byte("hello"), []byte("lo")
+					pkg, expr := getTestingExpr(t, bytes.HasSuffix(a, b))
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "a ends with b",
+			},
+			"bytes.Contains_false": {
+				getResult: func(t *testing.T) (string, error) {
+					a, b := []byte("hello"), []byte("world")
+					pkg, expr := getTestingExpr(t, bytes.Contains(a, b))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "a does not contain b",
+			},
+			"strings.EqualFold_false": {
+				getResult: func(t *testing.T) (string, error) {
+					a, b := "hello", "WORLD"
+					pkg, expr := getTestingExpr(t, strings.EqualFold(a, b))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "a is not equal (ignoring case) to b",
+			},
+		},
 		"IndexExpr": {
 			"index-expr_true": {
 				getResult: func(t *testing.T) (string, error) {

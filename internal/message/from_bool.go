@@ -226,23 +226,32 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 			// through to the generic "function ... returned %t" representation below.
 		}
 
-		switch {
-		case (p == "slices" && t == "Contains") || (p == "strings" && t == "Contains"):
+		describeArgs := func(positive, negative string) (string, error) {
+			verb := negative
 			if result {
-				return fmt.Sprintf("%s contains %s", genericASTExprToString(pkg, expr.Args[0]), genericASTExprToString(pkg, expr.Args[1])), nil
+				verb = positive
 			}
-			return fmt.Sprintf("%s does not contain %s", genericASTExprToString(pkg, expr.Args[0]), genericASTExprToString(pkg, expr.Args[1])), nil
-		case (p == "bytes" && t == "Equal") || (p == "maps" && t == "Equal") || (p == "reflect" && t == "DeepEqual") || (p == "slices" && t == "Equal"):
-			if result {
-				return fmt.Sprintf("%s is equal to %s", genericASTExprToString(pkg, expr.Args[0]), genericASTExprToString(pkg, expr.Args[1])), nil
-			}
-			return fmt.Sprintf("%s is not equal to %s", genericASTExprToString(pkg, expr.Args[0]), genericASTExprToString(pkg, expr.Args[1])), nil
-		case p == "errors" && t == "Is":
+
+			return fmt.Sprintf("%s %s %s", genericASTExprToString(pkg, expr.Args[0]), verb, genericASTExprToString(pkg, expr.Args[1])), nil
+		}
+
+		switch p + "." + t {
+		case "bytes.Contains", "slices.Contains", "strings.Contains":
+			return describeArgs("contains", "does not contain")
+		case "bytes.HasPrefix", "strings.HasPrefix":
+			return describeArgs("starts with", "does not start with")
+		case "bytes.HasSuffix", "strings.HasSuffix":
+			return describeArgs("ends with", "does not end with")
+		case "bytes.Equal", "maps.Equal", "reflect.DeepEqual", "slices.Equal":
+			return describeArgs("is equal to", "is not equal to")
+		case "bytes.EqualFold", "strings.EqualFold":
+			return describeArgs("is equal (ignoring case) to", "is not equal (ignoring case) to")
+		case "errors.Is":
 			if result {
 				return fmt.Sprintf("%s's error tree contains %s", genericASTExprToString(pkg, expr.Args[0]), genericASTExprToString(pkg, expr.Args[1])), nil
 			}
 			return fmt.Sprintf("%s is not in the error tree of %s", genericASTExprToString(pkg, expr.Args[1]), genericASTExprToString(pkg, expr.Args[0])), nil
-		case p == "errors" && t == "As":
+		case "errors.As":
 			if result {
 				return fmt.Sprintf("%s can be defined as %s", genericASTExprToString(pkg, expr.Args[0]), pkg.TypesInfo.TypeOf(expr.Args[1])), nil
 			}
