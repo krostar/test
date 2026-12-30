@@ -91,8 +91,8 @@ func resolveCaller(stackIndex int) (code.Caller, bool) {
 	// shortFuncName reduces a fully-qualified runtime function name to its final identifier,
 	// e.g. "github.com/krostar/test.Assert" -> "Assert".
 	shortFuncName := func(name string) string {
-		if idx := strings.LastIndex(name, "."); idx != -1 {
-			return name[idx+1:]
+		if _, after, found := strings.CutLast(name, "."); found {
+			return after
 		}
 		return name
 	}

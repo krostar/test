@@ -1,12 +1,15 @@
 {
   deps,
   lib,
+  pkgs,
   ...
 }: let
   invalidGoCode = [
     "internal/code/testdata" # dir contains unparsable go code for test purprose
   ];
 in {
+  dev.go.package = pkgs.go_1_27;
+
   dev.formatters.treefmt.settings.formatter = {
     gci.excludes = builtins.map (f: "${f}/*") invalidGoCode;
     goimports.excludes = builtins.map (f: "${f}/*") invalidGoCode;

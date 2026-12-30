@@ -1,6 +1,6 @@
 module github.com/krostar/test/internal/compare
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/krostar/test v1.99999999.0
