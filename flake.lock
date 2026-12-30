@@ -147,11 +147,11 @@
         "treefmt": "treefmt"
       },
       "locked": {
-        "lastModified": 1798482317,
-        "narHash": "sha256-0PWWQ6IDUcsnQw6uGJAfylOqe7wlOalmVc3buG1lFcc=",
+        "lastModified": 1798649874,
+        "narHash": "sha256-36VxcexVAduH3IPqYImIi5g/Q3VEEUTMv8n7VlvGTn4=",
         "owner": "krostar",
         "repo": "synergy",
-        "rev": "a6db72512cf0c36c6e4f54b2fa8833acefca6caf",
+        "rev": "8a9caa20d2fc7c66c5e602bd6877e5ae23c12ddf",
         "type": "github"
       },
       "original": {
