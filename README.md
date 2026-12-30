@@ -57,8 +57,8 @@ Output:
 ```sh
 go test -v ./...
 === RUN   Test_Something
-    test_test.go:13: Error: got is not equal to want
-    test_test.go:17: Error: context.Canceled is not in the error tree of err [context should have canceled and produced an error]
+test_test.go:13: Error: got is not equal to want
+test_test.go:17: Error: context.Canceled is not in the error tree of err [context should have canceled and produced an error]
 --- FAIL: Test_Something (0.36s)
 
 FAIL
@@ -112,7 +112,7 @@ flag to the test binary:
 ```sh
 go test -v . -check.display-success-messages
 === RUN   Test_Something
-    test_test.go:13: Success: got is equal to want
+test_test.go:13: Success: got is equal to want
 ```
 
 ### Built-in checks
@@ -261,10 +261,10 @@ it has its own dependencies, so that they are not imposed on the users of the li
 
 ## Comparison with Other Testing Libraries
 
-| Library | API Design | Implementation | Error Messages | Maintenance |
-|-------------------------|------------------------------------------------|--------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|-----------------------------------------------------------|
-| **Go Standard Library** | ✅ Core functionality only | ✅ Standard go, no external dependencies | ❌ Basic messages requiring manual formatting | ✅ Part of go core |
-| **stretchr/testify** | ⚠️ Very large API with many similar assertions | ❌ Heavy use of reflection<br/>⚠️ Encourages using non native (suite), or often misused (mock) packages | ✅ Detailed error messages<br/>✅ Good diffs for complex types | ✅ Actively maintained<br/>✅ Well-established in community |
-| **gotest.tools/v3** | ✅ Minimalist and clear | ✅ Thin layer over go testing lib | ✅ Detailed error messages<br/>✅ Good diffs for complex types | ✅ Actively maintained |
-| **matryer/is** | ⚠️ Extremely minimalist API | ✅ Thin layer over go testing lib | ⚠️ Basic but clear error messages | ❌ No longer actively maintained |
-| **krostar/test** | ✅ Minimalist and clear | ✅ Thin layer over go testing lib | ✅ Detailed error messages<br/>⚠️ Diffs via go-cmp integration when using Compare check | ✅ Actively maintained |
+| Library                 | API Design                                     | Implementation                                                                                          | Error Messages                                                                          | Maintenance                                                 |
+| ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Go Standard Library** | ✅ Core functionality only                     | ✅ Standard go, no external dependencies                                                                | ❌ Basic messages requiring manual formatting                                           | ✅ Part of go core                                          |
+| **stretchr/testify**    | ⚠️ Very large API with many similar assertions | ❌ Heavy use of reflection<br/>⚠️ Encourages using non native (suite), or often misused (mock) packages | ✅ Detailed error messages<br/>✅ Good diffs for complex types                          | ✅ Actively maintained<br/>✅ Well-established in community |
+| **gotest.tools/v3**     | ✅ Minimalist and clear                        | ✅ Thin layer over go testing lib                                                                       | ✅ Detailed error messages<br/>✅ Good diffs for complex types                          | ✅ Actively maintained                                      |
+| **matryer/is**          | ⚠️ Extremely minimalist API                    | ✅ Thin layer over go testing lib                                                                       | ⚠️ Basic but clear error messages                                                       | ❌ No longer actively maintained                            |
+| **krostar/test**        | ✅ Minimalist and clear                        | ✅ Thin layer over go testing lib                                                                       | ✅ Detailed error messages<br/>⚠️ Diffs via go-cmp integration when using Compare check | ✅ Actively maintained                                      |
