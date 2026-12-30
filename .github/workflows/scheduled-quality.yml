@@ -17,7 +17,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GITHUB_COM_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
   ACTIVITY_DAYS_THRESHOLD: "${{ inputs.activity_days_threshold || 30 }}"
 
 permissions:
