@@ -258,10 +258,15 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 			}
 			return fmt.Sprintf("%s is not in the error tree of %s", genericASTExprToString(pkg, expr.Args[1]), genericASTExprToString(pkg, expr.Args[0])), nil
 		case "errors.As":
-			if result {
-				return fmt.Sprintf("%s can be defined as %s", genericASTExprToString(pkg, expr.Args[0]), pkg.TypesInfo.TypeOf(expr.Args[1])), nil
+			target := pkg.TypesInfo.TypeOf(expr.Args[1])
+			if pointer, isPointer := target.Underlying().(*types.Pointer); isPointer {
+				target = pointer.Elem()
 			}
-			return fmt.Sprintf("%s cannot be defined as %s", genericASTExprToString(pkg, expr.Args[0]), pkg.TypesInfo.TypeOf(expr.Args[1])), nil
+
+			if result {
+				return fmt.Sprintf("%s can be defined as %s", genericASTExprToString(pkg, expr.Args[0]), target), nil
+			}
+			return fmt.Sprintf("%s cannot be defined as %s", genericASTExprToString(pkg, expr.Args[0]), target), nil
 		default:
 			return fmt.Sprintf("function %s returned %t", genericASTExprToString(pkg, expr), result), nil
 		}

@@ -566,7 +566,16 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					pkg, expr := getTestingExpr(t, errors.As(anError, &bErr))
 					return customizeASTExprRepr(pkg, true, expr)
 				},
-				expectedMessage: "anError can be defined as *github.com/krostar/test/internal/message.boomErr",
+				expectedMessage: "anError can be defined as github.com/krostar/test/internal/message.boomErr",
+			},
+			"errors.As_true_pointer_target": {
+				getResult: func(t *testing.T) (string, error) {
+					var pathErr *os.PathError
+
+					pkg, expr := getTestingExpr(t, errors.As(anError, &pathErr))
+					return customizeASTExprRepr(pkg, true, expr)
+				},
+				expectedMessage: "anError can be defined as *os.PathError",
 			},
 			"errors.As_false": {
 				getResult: func(t *testing.T) (string, error) {
@@ -577,7 +586,7 @@ func Test_customizeASTExprRepr(t *testing.T) {
 					pkg, expr := getTestingExpr(t, errors.As(anError, &bErr))
 					return customizeASTExprRepr(pkg, false, expr)
 				},
-				expectedMessage: "anError cannot be defined as *github.com/krostar/test/internal/message.boomErr",
+				expectedMessage: "anError cannot be defined as github.com/krostar/test/internal/message.boomErr",
 			},
 		},
 		"FuncLit": {
