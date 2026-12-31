@@ -17,7 +17,9 @@ import (
 //     records, but the order doesn't matter and extra actual records are ignored.
 //
 // In both modes an actual record matches at most one expected record: expecting the same
-// record twice requires the call to be made twice.
+// record twice requires the call to be made twice. In non-strict mode, an actual record is
+// matched with the first expected record it fits: list the records ignoring some values
+// (SpyTestingTRecordIgnoreParam) after the ones that do not.
 //
 // Records are compared by method name, inputs and outputs. Functions cannot be compared, so
 // they only match on being nil or not. Use SpyTestingTRecordIgnoreParam to ignore a value.

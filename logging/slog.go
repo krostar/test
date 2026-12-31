@@ -19,6 +19,8 @@ import (
 //
 // Attributes are qualified by the groups they belong to (whether they come from WithGroup
 // or from group attributes). The time of the record is not displayed.
+//
+// Log entries are located in this package, not where the logger is called.
 func NewSlogHandler(t test.TestingT, opts ...SlogOption) slog.Handler {
 	var o slogOptions
 	for _, opt := range opts {

@@ -7,7 +7,10 @@
 // needed (by default, when an assertion fails). It implies that:
 //   - the sources of the tests must be available where the tests run;
 //   - tests built with -trimpath cannot be analyzed, as recorded file paths are not usable;
-//   - when multiple assertions are written on the same line, the first one is always described.
+//   - test files excluded by default, through build tags, cannot be analyzed either;
+//   - when multiple assertions are written on the same line, the first one is always described;
+//   - assertions that are deferred, or called through another name (assert := test.Assert),
+//     cannot be located in the sources.
 //
 // When the expression cannot be analyzed the assertion still behaves properly, but its
 // message is less detailed.

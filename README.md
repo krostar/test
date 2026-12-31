@@ -56,8 +56,8 @@ Output:
 ```sh
 go test -v ./...
 === RUN   Test_Something
-test_test.go:13: Error: got is not equal to want
-test_test.go:17: Error: context.Canceled is not in the error tree of err [context should have canceled and produced an error]
+test_test.go:15: Error: got is not equal to want
+test_test.go:18: Error: context.Canceled is not in the error tree of err [context should have canceled and produced an error]
 --- FAIL: Test_Something (0.36s)
 
 FAIL
@@ -95,8 +95,11 @@ Messages are built by parsing the source code of the test package, the first tim
 
 - The sources of the tests must be available where the tests run, which is the case with `go test`.
   Test binaries built with `-trimpath`, or executed without their sources, cannot be analyzed.
+  Neither can test files that are excluded by default through build tags (`//go:build integration`).
 - Write one assertion per line: runtime information does not allow to tell apart
   multiple assertions written on the same line, so the first one would always be described.
+- Call assertions directly: a deferred assertion (`defer test.Assert(...)`), or one called through
+  another name (`assert := test.Assert`), cannot be located in the sources.
 - Parsing the package takes some time (a fraction of a second, once per package), only for tests that fail.
 
 When an expression cannot be analyzed, the assertion still behaves properly but its message is less detailed

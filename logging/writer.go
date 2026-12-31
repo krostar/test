@@ -10,8 +10,9 @@ import (
 // testing instance's log. This is useful for capturing output from components
 // that write to an io.Writer and redirecting it to the test log.
 //
-// Each call to Write produces one log entry. When a *testing.T is at hand and entries do
-// not need to be attributed to a source location, its Output method is a standard alternative.
+// Each call to Write produces one log entry. Entries are located where the writer is
+// written to (inside the log package for a log.Logger, for example), not in the test.
+// When a *testing.T is at hand, its Output method is a standard alternative.
 //
 // Example:
 //
