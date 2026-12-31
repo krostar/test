@@ -478,6 +478,15 @@ func Test_customizeASTExprRepr(t *testing.T) {
 				},
 				expectedMessage: `"foo" does not contain "bar"`,
 			},
+			"strings.Contains_spread_arguments": {
+				getResult: func(t *testing.T) (string, error) {
+					pair := func() (string, string) { return "foo", "bar" }
+
+					pkg, expr := getTestingExpr(t, strings.Contains(pair()))
+					return customizeASTExprRepr(pkg, false, expr)
+				},
+				expectedMessage: "function strings.Contains(pair()) returned false",
+			},
 			"slices.Contains_true": {
 				getResult: func(t *testing.T) (string, error) {
 					pkg, expr := getTestingExpr(t, slices.Contains([]string{"foo", "bar"}, "bar"))

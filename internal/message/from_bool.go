@@ -226,6 +226,12 @@ func customizeASTExprRepr(pkg *packages.Package, result bool, expr ast.Expr) (st
 			// through to the generic "function ... returned %t" representation below.
 		}
 
+		// the helpers below are described with their two arguments, which the ast does not
+		// have when they are the results of a single call, like strings.Contains(pair())
+		if len(expr.Args) != 2 {
+			return fmt.Sprintf("function %s returned %t", genericASTExprToString(pkg, expr), result), nil
+		}
+
 		describeArgs := func(positive, negative string) (string, error) {
 			verb := negative
 			if result {
