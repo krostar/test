@@ -4,10 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
+
+// _initialWorkingDirectory is the working directory of the program when it started.
+// Without it (on error), the current working directory is used.
+//
+//nolint:gochecknoglobals,errcheck // the working directory may change, the initial one can only be known at start
+var _initialWorkingDirectory, _ = os.Getwd()
 
 // ParsePackageAST parses and loads the AST for a given package directory.
 //
@@ -20,9 +27,12 @@ func ParsePackageAST(ctx context.Context, pkgDir string) (map[string]*packages.P
 	// https://github.com/golang/go/issues/27556#issuecomment-419468978
 	pkgs, err := packages.Load(&packages.Config{
 		Context: ctx,
-		Logf:    func(string, ...any) {},
-		Mode:    packages.NeedCompiledGoFiles | packages.NeedName | packages.NeedSyntax | packages.NeedTypesInfo,
-		Tests:   true,
+		// packages are loaded from the module of the tests, which is where they start: the
+		// working directory may have changed since (t.Chdir), and may not be in a module anymore
+		Dir:   _initialWorkingDirectory,
+		Logf:  func(string, ...any) {},
+		Mode:  packages.NeedCompiledGoFiles | packages.NeedName | packages.NeedSyntax | packages.NeedTypesInfo,
+		Tests: true,
 	}, pkgDir)
 	if err != nil {
 		return nil, fmt.Errorf("unable to load packages: %w", err)

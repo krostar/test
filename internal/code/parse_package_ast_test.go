@@ -2,6 +2,7 @@ package code
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -40,6 +41,19 @@ func Test_ParsePackageAST(t *testing.T) {
 
 		if pkg.TypesInfo.Uses == nil {
 			t.Fatal("TypesInfo.Uses should not be nil")
+		}
+	})
+
+	t.Run("ok from another working directory", func(t *testing.T) {
+		pkgDir, err := filepath.Abs("./testdata/ok")
+		if err != nil {
+			t.Fatalf("unable to get the absolute path of the package: %v", err)
+		}
+
+		t.Chdir(t.TempDir())
+
+		if _, err := ParsePackageAST(t.Context(), pkgDir); err != nil {
+			t.Fatalf("unable to parse package: %v", err)
 		}
 	})
 
