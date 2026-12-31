@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	gocmp "github.com/google/go-cmp/cmp"
+	gocmpopts "github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // ExpectRecords verifies that the spy contains the expected method call records.
@@ -31,7 +32,7 @@ func (spy *Spy) ExpectRecords(t TestingT, strict bool, expected ...SpyTestingTRe
 	t.Helper()
 
 	if strict {
-		if diff := gocmp.Diff(spy.records, expected, gocmpOpts...); diff != "" {
+		if diff := gocmp.Diff(spy.records, expected, append(gocmpOpts, gocmpopts.EquateEmpty())...); diff != "" {
 			t.Logf("Expected provided records to match (-actual +expected)\n%s", diff)
 			t.Fail()
 		}

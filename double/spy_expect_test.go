@@ -6,6 +6,10 @@ import (
 
 func Test_SpyTestingT_ExpectRecords(t *testing.T) {
 	t.Run("strict matching", func(t *testing.T) {
+		t.Run("no records", func(t *testing.T) {
+			NewSpy(NewFake()).ExpectRecords(t, true, []SpyTestingTRecord{}...)
+		})
+
 		t.Run("exact match", func(t *testing.T) {
 			testedT := NewSpy(NewFake())
 			testedT.Helper()
