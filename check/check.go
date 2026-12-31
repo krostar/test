@@ -153,8 +153,13 @@ func Panics(t test.TestingT, f func(), assertReason func(reason any) error) (tt 
 // This is usually used like test.Assert(check.ZeroValue(t, 0)).
 func ZeroValue[T comparable](t test.TestingT, v T) (test.TestingT, bool, string) {
 	var zero T
+
+	// %T on a value of an interface type gives its dynamic type (or <nil>), unlike on a pointer to it
+	typeName := fmt.Sprintf("%T", &zero)[1:]
+
 	if v != zero {
-		return t, false, fmt.Sprintf("expected %v (%T's zero value), got %v", zero, v, v)
+		return t, false, fmt.Sprintf("expected %#v (%s's zero value), got %v", zero, typeName, v)
 	}
-	return t, true, fmt.Sprintf("%#v is the zero value of type %T", v, v)
+
+	return t, true, fmt.Sprintf("%#v is the zero value of type %s", v, typeName)
 }

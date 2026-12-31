@@ -191,11 +191,20 @@ func Test_ZeroValue(t *testing.T) {
 
 		tt, result, msg = ZeroValue(t, [2]string{})
 		assertCheck(t, tt, result, true, msg, `[2]string{"", ""} is the zero value of type [2]string`)
+
+		tt, result, msg = ZeroValue[error](t, nil)
+		assertCheck(t, tt, result, true, msg, "<nil> is the zero value of type error")
 	})
 
 	t.Run("ko", func(t *testing.T) {
 		tt, result, msg := ZeroValue(t, 42)
 		assertCheck(t, tt, result, false, msg, "expected 0 (int's zero value), got 42")
+
+		tt, result, msg = ZeroValue(t, "foo")
+		assertCheck(t, tt, result, false, msg, `expected "" (string's zero value), got foo`)
+
+		tt, result, msg = ZeroValue[error](t, context.Canceled)
+		assertCheck(t, tt, result, false, msg, "expected <nil> (error's zero value), got context canceled")
 	})
 }
 
