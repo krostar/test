@@ -61,17 +61,6 @@ func Test_GetCallerCallExpr(t *testing.T) {
 				t.Errorf("expected nested function to be launch, got %s", fun)
 			}
 		})
-
-		t.Run("func name filter falls back to the first call when nothing matches", func(t *testing.T) {
-			expr, _, _, err := GetCallerCallExpr(pkgs, Caller{File: ok.CompiledGoFiles[0], Line: 22, FuncName: "notexisting"})
-			if err != nil {
-				t.Fatalf("failed to get caller expr: %v", err)
-			}
-
-			if fun := expr.Fun.(*ast.Ident).Name; fun != "run" {
-				t.Errorf("expected first function to be run, got %s", fun)
-			}
-		})
 	})
 
 	t.Run("ko", func(t *testing.T) {
@@ -102,6 +91,14 @@ func Test_GetCallerCallExpr(t *testing.T) {
 
 			if !strings.Contains(err.Error(), "unable to get call expression") {
 				t.Errorf("unexpected error message, got %s", err.Error())
+			}
+		})
+
+		t.Run("no call to the named func on the line", func(t *testing.T) {
+			// describing another call of the line would produce a message unrelated to the assertion
+			_, _, _, err := GetCallerCallExpr(pkgs, Caller{File: ok.CompiledGoFiles[0], Line: 22, FuncName: "notexisting"})
+			if err == nil || !strings.Contains(err.Error(), "unable to get call expression") {
+				t.Errorf("expected failure, got %v", err)
 			}
 		})
 	})

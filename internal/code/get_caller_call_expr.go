@@ -66,11 +66,13 @@ func findCallerPackageAndASTFile(pkgs map[string]*packages.Package, callerFile s
 // `fset` is the *token.FileSet used for position information.
 // `file` is the *ast.File to search within.
 // `line` is the target line number.
-// `funcName` is the function name to match. When non-empty, the call to the named function
-// is preferred over the other calls starting on the same line. This handles the case where the
+// `funcName` is the function name to match. When non-empty, only a call to the named function
+// is returned, whatever the other calls starting on the same line. This handles the case where the
 // target call is nested inside a function literal on the same line.
-// When no call matches the name (the function is called through an alias, for example
-// `assert := test.Assert`), the first call of the line is returned instead.
+// When no call matches the name, no other call of the line is returned in its place: the line
+// reported by the runtime is not always the one of the call (a deferred call is reported on the
+// line the function returns from), and the function may be called through another name
+// (`assert := test.Assert`).
 //
 // Returns the *ast.CallExpr if found on the specified line, an error otherwise.
 func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcName string) (*ast.CallExpr, error) {
@@ -85,8 +87,6 @@ func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcNam
 		}
 	}
 
-	var first *ast.CallExpr
-
 	for node := range ast.Preorder(file) {
 		call, ok := node.(*ast.CallExpr)
 		if !ok || fset.Position(call.Pos()).Line != line {
@@ -96,15 +96,7 @@ func getASTCallExprAtLine(fset *token.FileSet, file *ast.File, line int, funcNam
 		if funcName == "" || callExprFuncName(call) == funcName {
 			return call, nil
 		}
-
-		if first == nil {
-			first = call
-		}
 	}
 
-	if first == nil {
-		return nil, errors.New("no call expression starts on that line")
-	}
-
-	return first, nil
+	return nil, errors.New("no matching call expression starts on that line")
 }
